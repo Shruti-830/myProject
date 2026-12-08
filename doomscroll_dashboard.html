@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Media Doomscrolling &amp; Well-Being Research Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #070c18;
+      --bg-surface: #0e1729;
+      --bg-elevated: #142038;
+      --bg-hover: #192846;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --radius-card: 16px;
+      --shadow-card: 0 10px 30px -10px rgba(2, 6, 23, 0.75), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(56, 189, 248, 0.08), transparent 60%),
+        radial-gradient(1000px 500px at 90% 0%, rgba(244, 63, 94, 0.07), transparent 55%),
+        var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 20px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .dashboard-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(20, 32, 56, 0.65) 0%, rgba(14, 23, 41, 0.96) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .col-12 { grid-column: span 12; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+
+    @media (max-width: 1100px) {
+      .col-7, .col-6, .col-5 { grid-column: span 12; }
+    }
+
+    /* Card 1: Header */
+    .header-card {
+      background:
+        linear-gradient(135deg, rgba(56, 189, 248, 0.09) 0%, rgba(14, 23, 41, 0.96) 45%, rgba(244, 63, 94, 0.08) 100%);
+      border-color: rgba(148, 163, 184, 0.2);
+      padding: 26px 28px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    h1 {
+      font-size: clamp(1.45rem, 2.3vw, 2.05rem);
+      font-weight: 750;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .meta-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-pill span {
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-left: 4px;
+    }
+
+    .hypothesis-banner {
+      background: rgba(7, 12, 24, 0.65);
+      border-left: 3px solid var(--accent-blue);
+      border-top: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 14px;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    .hypothesis-banner strong {
+      color: #ffffff;
+    }
+
+    .platform-key-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .platform-key-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .platform-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Card 2: KPI Strip */
+    .kpi-card-wrapper {
+      padding: 18px 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1150px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    }
+
+    .kpi-tile {
+      background: rgba(7, 12, 24, 0.62);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .kpi-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: clamp(1.55rem, 2.2vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Card Headers & Controls */
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      background: rgba(7, 12, 24, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      color: #ffffff;
+    }
+
+    .toggle-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35) inset;
+    }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(7, 12, 24, 0.7);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 330px;
+    }
+
+    .chart-box.tall {
+      height: 360px;
+    }
+
+    .chart-box.short {
+      height: 295px;
+    }
+
+    /* Card 4: Heatmap */
+    .heatmap-wrap {
+      overflow-x: auto;
+    }
+
+    .heatmap-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 6px;
+      min-width: 520px;
+    }
+
+    .heatmap-table th {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 6px 8px;
+    }
+
+    .heatmap-table th.row-hdr {
+      text-align: left;
+      width: 148px;
+      padding-left: 4px;
+    }
+
+    .hm-platform-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      color: #f1f5f9;
+      white-space: nowrap;
+    }
+
+    .hm-cell {
+      border-radius: 10px;
+      padding: 11px 8px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: default;
+      position: relative;
+    }
+
+    .hm-cell:hover {
+      transform: scale(1.04);
+      z-index: 2;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .hm-cell.peak-cell {
+      box-shadow: 0 0 0 2px #fbbf24;
+    }
+
+    .hm-val {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .hm-n {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.82;
+      margin-top: 2px;
+    }
+
+    .hm-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .hm-scale {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hm-gradient-bar {
+      width: 150px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981 0%, #eab308 50%, #f43f5e 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Card 7: Sleep Split */
+    .split-charts {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .split-charts { grid-template-columns: 1fr; }
+    }
+
+    .subpanel {
+      background: rgba(7, 12, 24, 0.45);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .subpanel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .subpanel-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: #e2e8f0;
+    }
+
+    /* Card 9: At-Risk Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.risk-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .risk-table th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(7, 12, 24, 0.5);
+    }
+
+    .risk-table td {
+      padding: 13px 12px;
+      font-size: 13.5px;
+      color: #e2e8f0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .risk-table tbody tr:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+    }
+
+    .rank-badge.rank-1 {
+      background: rgba(244, 63, 94, 0.28);
+      color: #ffffff;
+      border-color: #f43f5e;
+    }
+
+    .platform-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 650;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .age-tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.12);
+      color: #f8fafc;
+    }
+
+    .score-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .score-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      min-width: 90px;
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fb923c 0%, #f43f5e 100%);
+    }
+
+    .formula-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: rgba(7, 12, 24, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 10px 14px;
+    }
+
+    /* Card 10: Insights */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1050px) {
+      .insights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .insights-grid { grid-template-columns: 1fr; }
+    }
+
+    .insight-item {
+      background: rgba(7, 12, 24, 0.58);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .insight-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .insight-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .insight-metric {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .insight-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .insight-body {
+      font-size: 12.8px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    .footer-disclaimer {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Floating Heatmap Tooltip */
+    .hm-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(7, 12, 24, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #f1f5f9;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      z-index: 9999;
+      display: none;
+      min-width: 195px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hm-tooltip-title {
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #ffffff;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 4px;
+    }
+    .hm-tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 2px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard-container">
+
+    <!-- 1. HEADER -->
+    <section class="card col-12 header-card" id="panel-1-header">
+      <div class="header-top">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>Descriptive Behavioral Analytics &bull; Synthetic Classroom Survey</div>
+          <h1 id="dash-title">Social Media Doomscrolling &amp; Behavioral Well-Being Dashboard</h1>
+        </div>
+        <div class="meta-pills">
+          <div class="meta-pill" id="meta-responses">3,000<span>Responses</span></div>
+          <div class="meta-pill" id="meta-respondents">1,500<span>Respondents</span></div>
+          <div class="meta-pill">Weekday &amp; Weekend<span>Paired Design</span></div>
+        </div>
+      </div>
+      <div class="hypothesis-banner" id="dash-hypothesis"></div>
+      <div class="platform-key-strip" id="platform-key-strip">
+        <span class="platform-key-label">Consistent Platform Palette:</span>
+      </div>
+    </section>
+
+    <!-- 2. KPI STRIP -->
+    <section class="card col-12 kpi-card-wrapper" id="panel-2-kpis">
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- 3. PLATFORM RANKING -->
+    <section class="card col-5" id="panel-3-ranking">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">03</span>
+            <h2>Platform Doomscrolling Ranking</h2>
+          </div>
+          <p class="card-subtitle">Average daily doomscroll sessions sorted highest (red) to lowest (green); platform accent dots match legend.</p>
+        </div>
+      </div>
+      <div class="chart-box tall">
+        <canvas id="chart-platform-ranking"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. AGE x PLATFORM HEATMAP -->
+    <section class="card col-7" id="panel-4-heatmap">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">04</span>
+            <h2>Age Group &times; Primary Platform Heatmap</h2>
+          </div>
+          <p class="card-subtitle">Cell value = mean <code>Doomscroll_Sessions_Per_Day</code> across all 35 demographic &times; platform segments (hover for details).</p>
+        </div>
+      </div>
+      <div class="heatmap-wrap" id="heatmap-container"></div>
+      <div class="hm-legend">
+        <div>Peak cell outlined in gold &bull; Synthetic cell counts range from n=14 to n=218</div>
+        <div class="hm-scale">
+          <span id="hm-min-label">3.42</span>
+          <div class="hm-gradient-bar"></div>
+          <span id="hm-max-label">9.66</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MOOD & ANXIETY IMPACT -->
+    <section class="card col-6" id="panel-5-mood-anxiety">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">05</span>
+            <h2>Mood &amp; Anxiety/FOMO vs. Doomscrolling</h2>
+          </div>
+          <p class="card-subtitle" id="scatter-subtitle">600 stratified synthetic responses plotted, colored by Age Group, with full-dataset (n=3,000) linear trendline.</p>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+          <div class="toggle-group" role="tablist" aria-label="Well-being metric toggle">
+            <button class="toggle-btn active" data-scatter="mood" onclick="switchScatter('mood')">Mood After Use</button>
+            <button class="toggle-btn" data-scatter="anxiety" onclick="switchScatter('anxiety')">Anxiety / FOMO</button>
+          </div>
+          <div class="stat-badge" id="scatter-trend-badge"></div>
+        </div>
+      </div>
+      <div class="chart-box tall">
+        <canvas id="chart-mood-anxiety"></canvas>
+      </div>
+    </section>
+
+    <!-- 6. LATE-NIGHT USAGE PANEL -->
+    <section class="card col-6" id="panel-6-late-night">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">06</span>
+            <h2>Late-Night Usage by Platform &amp; Age Group</h2>
+          </div>
+          <p class="card-subtitle">Mean <code>Late_Night_Usage_Pct</code> (%) split across the 5 age cohorts for each primary platform.</p>
+        </div>
+      </div>
+      <div class="chart-box tall">
+        <canvas id="chart-late-night"></canvas>
+      </div>
+    </section>
+
+    <!-- 7. SLEEP IMPACT -->
+    <section class="card col-12" id="panel-7-sleep">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">07</span>
+            <h2>Sleep Duration Impact</h2>
+          </div>
+          <p class="card-subtitle">Age-cohort sleep averages alongside the inverse relationship between late-night social media usage and nightly sleep hours.</p>
+        </div>
+      </div>
+      <div class="split-charts">
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <div class="subpanel-title">Mean Sleep Hours by Age Group</div>
+            <div class="stat-badge">7.0h reference line shown</div>
+          </div>
+          <div class="chart-box short">
+            <canvas id="chart-sleep-age"></canvas>
+          </div>
+        </div>
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <div class="subpanel-title">Late-Night Usage % vs. Sleep Hours</div>
+            <div class="toggle-group">
+              <button class="toggle-btn active" data-sleepview="scatter" onclick="switchSleepView('scatter')">Scatter + Trend</button>
+              <button class="toggle-btn" data-sleepview="bins" onclick="switchSleepView('bins')">Usage Brackets</button>
+            </div>
+          </div>
+          <div class="chart-box short">
+            <canvas id="chart-sleep-late"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. WEEKDAY VS WEEKEND -->
+    <section class="card col-12" id="panel-8-daytype">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">08</span>
+            <h2>Weekday vs. Weekend Behavioral Shift</h2>
+          </div>
+          <p class="card-subtitle">Paired comparison of <code>Daily_Screen_Time_Min</code> (left axis) and <code>Doomscroll_Sessions_Per_Day</code> (right axis) across Day Type.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="stat-badge" id="daytype-delta-badge"></div>
+          <div class="toggle-group">
+            <button class="toggle-btn active" data-dayview="overall" onclick="switchDayView('overall')">Overall Mean</button>
+            <button class="toggle-btn" data-dayview="platform" onclick="switchDayView('platform')">By Platform</button>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="chart-daytype"></canvas>
+      </div>
+    </section>
+
+    <!-- 9. MOST AT-RISK SEGMENTS TABLE -->
+    <section class="card col-12" id="panel-9-at-risk">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">09</span>
+            <h2>Top 5 Most At-Risk Platform &times; Age Group Segments</h2>
+          </div>
+          <p class="card-subtitle">Ranked across all 35 segments by composite exposure and well-being vulnerability index (0–100).</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="risk-table" id="at-risk-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Primary Platform</th>
+              <th>Age Group</th>
+              <th>Responses (n)</th>
+              <th>Doomscroll Sessions/Day</th>
+              <th>Late-Night Usage</th>
+              <th>Mood After Use</th>
+              <th>Sleep Hours</th>
+              <th>Composite Risk Index</th>
+            </tr>
+          </thead>
+          <tbody id="at-risk-tbody"></tbody>
+        </table>
+      </div>
+      <div class="formula-note" id="risk-formula-note"></div>
+    </section>
+
+    <!-- 10. INSIGHT CALLOUTS -->
+    <section class="card col-12" id="panel-10-insights">
+      <div class="card-header">
+        <div>
+          <div class="card-title-row">
+            <span class="panel-num">10</span>
+            <h2>Key Descriptive Insights</h2>
+          </div>
+          <p class="card-subtitle">Factual takeaways generated directly from pre-computed <code>dashboard_data.json</code> aggregates on the synthetic classroom survey.</p>
+        </div>
+      </div>
+      <div class="insights-grid" id="insights-grid"></div>
+      <p class="footer-disclaimer">
+        Note: All figures and insights summarize a synthetic classroom survey dataset (3,000 paired Weekday/Weekend responses from 1,500 synthetic respondents) using descriptive statistics only.
+      </p>
+    </section>
+
+  </main>
+
+  <div class="hm-tooltip" id="hm-tooltip"></div>
+
+  <!-- Inline JSON fallback so double-clicking locally over file:// works with zero CORS issues -->
+  <script id="dashboard-data-fallback" type="application/json">{"meta":{"title":"Social Media Doomscrolling & Behavioral Well-Being Dashboard","hypothesis":"Hypothesis: Short-form, algorithm-driven platforms (TikTok, Instagram, YouTube Shorts) are associated with more doomscrolling and worse mood/sleep outcomes among younger users (13-24) than long-form platforms (Facebook, Reddit) or older age groups.","dataset_note":"Synthetic Classroom Survey Dataset • 3,000 responses across 1,500 respondents (Weekday & Weekend)","total_responses":3000,"total_respondents":1500,"platforms_order":["TikTok","YouTube_Shorts","Instagram","Snapchat","X_Twitter","Reddit","Facebook"],"platform_labels":{"TikTok":"TikTok","YouTube_Shorts":"YouTube Shorts","Instagram":"Instagram","Snapchat":"Snapchat","X_Twitter":"X (Twitter)","Reddit":"Reddit","Facebook":"Facebook"},"platform_colors":{"TikTok":"#f43f5e","YouTube_Shorts":"#fb923c","Instagram":"#d946ef","Snapchat":"#facc15","X_Twitter":"#38bdf8","Reddit":"#2dd4bf","Facebook":"#818cf8"},"age_groups_order":["13-17","18-24","25-34","35-49","50+"],"age_group_colors":{"13-17":"#f43f5e","18-24":"#fb923c","25-34":"#facc15","35-49":"#38bdf8","50+":"#34d399"}},"kpis":{"total_respondents":1500,"total_responses":3000,"overall_avg_sessions":6.33,"overall_avg_screen_min":194.7,"overall_avg_mood":4.65,"overall_avg_sleep":6.55,"overall_avg_anxiety":5.2,"highest_platform":{"platform":"TikTok","label":"TikTok","color":"#f43f5e","avg_sessions":8.35,"avg_screen_min":269.5},"most_affected_age_group":{"age_group":"13-17","color":"#f43f5e","avg_sessions":8.38,"avg_mood_score":4.03,"avg_sleep_hours":6}},"platform_ranking":[{"platform":"TikTok","label":"TikTok","color":"#f43f5e","n":538,"respondents":269,"avg_sessions":8.35,"avg_screen_min":269.5,"avg_session_len_min":7.1,"avg_late_night_pct":35.6,"avg_negative_pct":38.5,"avg_sleep_hours":6.21,"avg_mood_score":4.14,"avg_anxiety_score":6.04},{"platform":"YouTube_Shorts","label":"YouTube Shorts","color":"#fb923c","n":506,"respondents":253,"avg_sessions":7.3,"avg_screen_min":219.8,"avg_session_len_min":7,"avg_late_night_pct":33.7,"avg_negative_pct":38.1,"avg_sleep_hours":6.41,"avg_mood_score":4.43,"avg_anxiety_score":5.5},{"platform":"Instagram","label":"Instagram","color":"#d946ef","n":650,"respondents":325,"avg_sessions":7.28,"avg_screen_min":213.9,"avg_session_len_min":7.1,"avg_late_night_pct":34.2,"avg_negative_pct":38.2,"avg_sleep_hours":6.4,"avg_mood_score":4.43,"avg_anxiety_score":5.52},{"platform":"Snapchat","label":"Snapchat","color":"#facc15","n":248,"respondents":124,"avg_sessions":5.41,"avg_screen_min":194.2,"avg_session_len_min":9.1,"avg_late_night_pct":29.1,"avg_negative_pct":37.5,"avg_sleep_hours":6.65,"avg_mood_score":4.96,"avg_anxiety_score":4.93},{"platform":"X_Twitter","label":"X (Twitter)","color":"#38bdf8","n":274,"respondents":137,"avg_sessions":5.17,"avg_screen_min":171.8,"avg_session_len_min":9,"avg_late_night_pct":26.5,"avg_negative_pct":52.3,"avg_sleep_hours":6.73,"avg_mood_score":4.8,"avg_anxiety_score":4.81},{"platform":"Reddit","label":"Reddit","color":"#2dd4bf","n":244,"respondents":122,"avg_sessions":4.87,"avg_screen_min":159.8,"avg_session_len_min":14.1,"avg_late_night_pct":26.8,"avg_negative_pct":52.8,"avg_sleep_hours":6.78,"avg_mood_score":5,"avg_anxiety_score":4.76},{"platform":"Facebook","label":"Facebook","color":"#818cf8","n":540,"respondents":270,"avg_sessions":3.94,"avg_screen_min":101,"avg_session_len_min":14,"avg_late_night_pct":22.9,"avg_negative_pct":50.5,"avg_sleep_hours":6.95,"avg_mood_score":5.27,"avg_anxiety_score":4.2}],"heatmap":{"rows":[{"platform":"TikTok","label":"TikTok","color":"#f43f5e"},{"platform":"YouTube_Shorts","label":"YouTube Shorts","color":"#fb923c"},{"platform":"Instagram","label":"Instagram","color":"#d946ef"},{"platform":"Snapchat","label":"Snapchat","color":"#facc15"},{"platform":"X_Twitter","label":"X (Twitter)","color":"#38bdf8"},{"platform":"Reddit","label":"Reddit","color":"#2dd4bf"},{"platform":"Facebook","label":"Facebook","color":"#818cf8"}],"cols":["13-17","18-24","25-34","35-49","50+"],"min_sessions":3.42,"max_sessions":9.66,"matrix":[{"platform":"TikTok","label":"TikTok","color":"#f43f5e","cells":[{"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"13-17","n":146,"avg_sessions":9.66,"avg_screen_min":339.3,"avg_late_night_pct":41.6,"avg_sleep_hours":5.78,"avg_mood_score":3.71,"avg_anxiety_score":7.16},{"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"18-24","n":172,"avg_sessions":8.77,"avg_screen_min":310.2,"avg_late_night_pct":37.1,"avg_sleep_hours":6.14,"avg_mood_score":4.01,"avg_anxiety_score":6.41},{"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"25-34","n":126,"avg_sessions":7.68,"avg_screen_min":223.1,"avg_late_night_pct":33.9,"avg_sleep_hours":6.4,"avg_mood_score":4.31,"avg_anxiety_score":5.46},{"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"35-49","n":70,"avg_sessions":6.68,"avg_screen_min":161.2,"avg_late_night_pct":27.5,"avg_sleep_hours":6.72,"avg_mood_score":4.69,"avg_anxiety_score":4.61},{"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"50+","n":24,"avg_sessions":5.68,"avg_screen_min":112.2,"avg_late_night_pct":20.7,"avg_sleep_hours":6.83,"avg_mood_score":5.3,"avg_anxiety_score":3.84}]},{"platform":"YouTube_Shorts","label":"YouTube Shorts","color":"#fb923c","cells":[{"platform":"YouTube_Shorts","platform_label":"YouTube Shorts","platform_color":"#fb923c","age_group":"13-17","n":76,"avg_sessions":8.95,"avg_screen_min":302.2,"avg_late_night_pct":40.8,"avg_sleep_hours":5.98,"avg_mood_score":3.83,"avg_anxiety_score":6.79},{"platform":"YouTube_Shorts","platform_label":"YouTube Shorts","platform_color":"#fb923c","age_group":"18-24","n":176,"avg_sessions":8.09,"avg_screen_min":274.6,"avg_late_night_pct":37.4,"avg_sleep_hours":6.26,"avg_mood_score":4.14,"avg_anxiety_score":6.15},{"platform":"YouTube_Shorts","platform_label":"YouTube Shorts","platform_color":"#fb923c","age_group":"25-34","n":128,"avg_sessions":7.03,"avg_screen_min":196.5,"avg_late_night_pct":32.3,"avg_sleep_hours":6.45,"avg_mood_score":4.56,"avg_anxiety_score":5.23},{"platform":"YouTube_Shorts","platform_label":"YouTube Shorts","platform_color":"#fb923c","age_group":"35-49","n":56,"avg_sessions":6.03,"avg_screen_min":142.4,"avg_late_night_pct":28.7,"avg_sleep_hours":6.73,"avg_mood_score":4.74,"avg_anxiety_score":4.47},{"platform":"YouTube_Shorts","platform_label":"YouTube Shorts","platform_color":"#fb923c","age_group":"50+","n":70,"avg_sessions":5.02,"avg_screen_min":97.3,"avg_late_night_pct":22.9,"avg_sleep_hours":6.96,"avg_mood_score":5.29,"avg_anxiety_score":3.77}]},{"platform":"Instagram","label":"Instagram","color":"#d946ef","cells":[{"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"13-17","n":106,"avg_sessions":8.58,"avg_screen_min":288.6,"avg_late_night_pct":41.5,"avg_sleep_hours":5.96,"avg_mood_score":3.99,"avg_anxiety_score":6.85},{"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"18-24","n":218,"avg_sessions":8.01,"avg_screen_min":261.5,"avg_late_night_pct":38.1,"avg_sleep_hours":6.22,"avg_mood_score":4.12,"avg_anxiety_score":6.08},{"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"25-34","n":170,"avg_sessions":6.91,"avg_screen_min":186.9,"avg_late_night_pct":32.5,"avg_sleep_hours":6.51,"avg_mood_score":4.62,"avg_anxiety_score":5.13},{"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"35-49","n":104,"avg_sessions":6.11,"avg_screen_min":141.2,"avg_late_night_pct":27,"avg_sleep_hours":6.78,"avg_mood_score":4.9,"avg_anxiety_score":4.39},{"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"50+","n":52,"avg_sessions":5.09,"avg_screen_min":95.5,"avg_late_night_pct":23.3,"avg_sleep_hours":6.9,"avg_mood_score":5.13,"avg_anxiety_score":3.96}]},{"platform":"Snapchat","label":"Snapchat","color":"#facc15","cells":[{"platform":"Snapchat","platform_label":"Snapchat","platform_color":"#facc15","age_group":"13-17","n":58,"avg_sessions":6.16,"avg_screen_min":252.6,"avg_late_night_pct":33.6,"avg_sleep_hours":6.32,"avg_mood_score":4.75,"avg_anxiety_score":5.67},{"platform":"Snapchat","platform_label":"Snapchat","platform_color":"#facc15","age_group":"18-24","n":88,"avg_sessions":5.75,"avg_screen_min":226.2,"avg_late_night_pct":31.6,"avg_sleep_hours":6.6,"avg_mood_score":4.84,"avg_anxiety_score":5.24},{"platform":"Snapchat","platform_label":"Snapchat","platform_color":"#facc15","age_group":"25-34","n":54,"avg_sessions":4.99,"avg_screen_min":159.4,"avg_late_night_pct":27.8,"avg_sleep_hours":6.82,"avg_mood_score":4.98,"avg_anxiety_score":4.49},{"platform":"Snapchat","platform_label":"Snapchat","platform_color":"#facc15","age_group":"35-49","n":30,"avg_sessions":4.59,"avg_screen_min":116.1,"avg_late_night_pct":21.9,"avg_sleep_hours":6.84,"avg_mood_score":5.34,"avg_anxiety_score":4.04},{"platform":"Snapchat","platform_label":"Snapchat","platform_color":"#facc15","age_group":"50+","n":18,"avg_sessions":3.92,"avg_screen_min":84.6,"avg_late_night_pct":17.6,"avg_sleep_hours":7.11,"avg_mood_score":5.51,"avg_anxiety_score":3.76}]},{"platform":"X_Twitter","label":"X (Twitter)","color":"#38bdf8","cells":[{"platform":"X_Twitter","platform_label":"X (Twitter)","platform_color":"#38bdf8","age_group":"13-17","n":22,"avg_sessions":6.44,"avg_screen_min":256.9,"avg_late_night_pct":34.5,"avg_sleep_hours":6.39,"avg_mood_score":4.36,"avg_anxiety_score":5.87},{"platform":"X_Twitter","platform_label":"X (Twitter)","platform_color":"#38bdf8","age_group":"18-24","n":68,"avg_sessions":6.03,"avg_screen_min":234.4,"avg_late_night_pct":30.4,"avg_sleep_hours":6.52,"avg_mood_score":4.5,"avg_anxiety_score":5.52},{"platform":"X_Twitter","platform_label":"X (Twitter)","platform_color":"#38bdf8","age_group":"25-34","n":78,"avg_sessions":5.06,"avg_screen_min":171.9,"avg_late_night_pct":27.2,"avg_sleep_hours":6.75,"avg_mood_score":4.85,"avg_anxiety_score":4.82},{"platform":"X_Twitter","platform_label":"X (Twitter)","platform_color":"#38bdf8","age_group":"35-49","n":76,"avg_sessions":4.56,"avg_screen_min":122.3,"avg_late_night_pct":22.9,"avg_sleep_hours":6.88,"avg_mood_score":5.03,"avg_anxiety_score":4.21},{"platform":"X_Twitter","platform_label":"X (Twitter)","platform_color":"#38bdf8","age_group":"50+","n":30,"avg_sessions":4.09,"avg_screen_min":92.7,"avg_late_night_pct":19.2,"avg_sleep_hours":7.05,"avg_mood_score":5.05,"avg_anxiety_score":3.93}]},{"platform":"Reddit","label":"Reddit","color":"#2dd4bf","cells":[{"platform":"Reddit","platform_label":"Reddit","platform_color":"#2dd4bf","age_group":"13-17","n":14,"avg_sessions":5.93,"avg_screen_min":234.3,"avg_late_night_pct":35.5,"avg_sleep_hours":6.36,"avg_mood_score":4.58,"avg_anxiety_score":5.93},{"platform":"Reddit","platform_label":"Reddit","platform_color":"#2dd4bf","age_group":"18-24","n":76,"avg_sessions":5.49,"avg_screen_min":216.2,"avg_late_night_pct":31,"avg_sleep_hours":6.65,"avg_mood_score":4.74,"avg_anxiety_score":5.32},{"platform":"Reddit","platform_label":"Reddit","platform_color":"#2dd4bf","age_group":"25-34","n":68,"avg_sessions":4.93,"avg_screen_min":156,"avg_late_night_pct":27.3,"avg_sleep_hours":6.7,"avg_mood_score":5,"avg_anxiety_score":4.73},{"platform":"Reddit","platform_label":"Reddit","platform_color":"#2dd4bf","age_group":"35-49","n":56,"avg_sessions":4.31,"avg_screen_min":113.4,"avg_late_night_pct":22.3,"avg_sleep_hours":6.97,"avg_mood_score":5.28,"avg_anxiety_score":4.23},{"platform":"Reddit","platform_label":"Reddit","platform_color":"#2dd4bf","age_group":"50+","n":30,"avg_sessions":3.67,"avg_screen_min":77.2,"avg_late_night_pct":19.5,"avg_sleep_hours":7.12,"avg_mood_score":5.32,"avg_anxiety_score":3.83}]},{"platform":"Facebook","label":"Facebook","color":"#818cf8","cells":[{"platform":"Facebook","platform_label":"Facebook","platform_color":"#818cf8","age_group":"13-17","n":14,"avg_sessions":5.06,"avg_screen_min":195.9,"avg_late_night_pct":33.9,"avg_sleep_hours":6.42,"avg_mood_score":4.73,"avg_anxiety_score":5.5},{"platform":"Facebook","platform_label":"Facebook","platform_color":"#818cf8","age_group":"18-24","n":28,"avg_sessions":5,"avg_screen_min":182.5,"avg_late_night_pct":29.4,"avg_sleep_hours":6.67,"avg_mood_score":4.97,"avg_anxiety_score":5.29},{"platform":"Facebook","platform_label":"Facebook","platform_color":"#818cf8","age_group":"25-34","n":114,"avg_sessions":4.51,"avg_screen_min":131.4,"avg_late_night_pct":27.2,"avg_sleep_hours":6.76,"avg_mood_score":5.02,"avg_anxiety_score":4.63},{"platform":"Facebook","platform_label":"Facebook","platform_color":"#818cf8","age_group":"35-49","n":188,"avg_sessions":3.89,"avg_screen_min":99.4,"avg_late_night_pct":22.6,"avg_sleep_hours":6.97,"avg_mood_score":5.26,"avg_anxiety_score":4.18},{"platform":"Facebook","platform_label":"Facebook","platform_color":"#818cf8","age_group":"50+","n":196,"avg_sessions":3.42,"avg_screen_min":66.4,"avg_late_night_pct":19,"avg_sleep_hours":7.12,"avg_mood_score":5.5,"avg_anxiety_score":3.72}]}]},"scatter":{"sample_size":600,"full_dataset_size":3000,"mood_vs_sessions":{"points_by_age_group":{"13-17":[{"x":4.86,"y":5.03,"p":"Snapchat"},{"x":6.02,"y":3.58,"p":"Facebook"},{"x":9.51,"y":3.25,"p":"YouTube Shorts"},{"x":9.33,"y":4.36,"p":"YouTube Shorts"},{"x":6.13,"y":4.94,"p":"X (Twitter)"},{"x":7.51,"y":3.56,"p":"YouTube Shorts"},{"x":12.07,"y":2.92,"p":"TikTok"},{"x":5.61,"y":5.69,"p":"Snapchat"},{"x":9.83,"y":3.75,"p":"YouTube Shorts"},{"x":9,"y":3.64,"p":"TikTok"},{"x":5.28,"y":4.23,"p":"X (Twitter)"},{"x":9.81,"y":3.34,"p":"TikTok"},{"x":7.05,"y":4.41,"p":"Snapchat"},{"x":7.98,"y":5.68,"p":"YouTube Shorts"},{"x":6.25,"y":5.77,"p":"Snapchat"},{"x":9.41,"y":3.96,"p":"YouTube Shorts"},{"x":7.45,"y":4.66,"p":"YouTube Shorts"},{"x":10.21,"y":2.98,"p":"Instagram"},{"x":2.65,"y":5.32,"p":"Facebook"},{"x":7.2,"y":4.31,"p":"Snapchat"},{"x":8.29,"y":4.51,"p":"TikTok"},{"x":9.72,"y":3.51,"p":"YouTube Shorts"},{"x":11.32,"y":2.78,"p":"TikTok"},{"x":9.91,"y":3.24,"p":"Instagram"},{"x":10.84,"y":2.87,"p":"TikTok"},{"x":8.82,"y":3.84,"p":"Instagram"},{"x":9.32,"y":3.17,"p":"TikTok"},{"x":8.56,"y":3.22,"p":"YouTube Shorts"},{"x":9.17,"y":3.71,"p":"TikTok"},{"x":9.4,"y":4.49,"p":"Instagram"},{"x":11.73,"y":3.54,"p":"TikTok"},{"x":8.06,"y":4.55,"p":"Instagram"},{"x":9.13,"y":4.27,"p":"TikTok"},{"x":6.2,"y":4.93,"p":"Snapchat"},{"x":6.59,"y":4.15,"p":"Instagram"},{"x":6.46,"y":4.55,"p":"Snapchat"},{"x":8.67,"y":3.12,"p":"Instagram"},{"x":10.46,"y":2.45,"p":"TikTok"},{"x":9.8,"y":3.1,"p":"TikTok"},{"x":9.42,"y":2.98,"p":"TikTok"},{"x":9.27,"y":3.09,"p":"Instagram"},{"x":8.26,"y":3.81,"p":"TikTok"},{"x":10.55,"y":4.01,"p":"Instagram"},{"x":10.67,"y":3.08,"p":"TikTok"},{"x":8.21,"y":3.83,"p":"YouTube Shorts"},{"x":9.69,"y":3.92,"p":"TikTok"},{"x":7.43,"y":5.28,"p":"X (Twitter)"},{"x":8.62,"y":4.36,"p":"Instagram"},{"x":10.39,"y":4.52,"p":"TikTok"},{"x":10.09,"y":2.69,"p":"TikTok"},{"x":8.97,"y":2.97,"p":"YouTube Shorts"},{"x":11.07,"y":2.64,"p":"TikTok"},{"x":5.99,"y":5.34,"p":"Snapchat"},{"x":6.14,"y":3.95,"p":"Reddit"},{"x":7.6,"y":3.38,"p":"TikTok"},{"x":11.72,"y":3.63,"p":"TikTok"},{"x":6.95,"y":4.21,"p":"Snapchat"},{"x":8.19,"y":3.91,"p":"YouTube Shorts"},{"x":6.8,"y":4.51,"p":"Instagram"},{"x":7.77,"y":3.85,"p":"YouTube Shorts"},{"x":8.8,"y":3.98,"p":"Instagram"},{"x":10.94,"y":2.8,"p":"Instagram"},{"x":9.56,"y":4.13,"p":"TikTok"},{"x":5.43,"y":4.3,"p":"Snapchat"},{"x":8.64,"y":3.99,"p":"TikTok"},{"x":7.96,"y":3.78,"p":"TikTok"},{"x":6.71,"y":4.2,"p":"Facebook"},{"x":6.43,"y":3.97,"p":"Snapchat"},{"x":10.46,"y":4.17,"p":"TikTok"},{"x":5.56,"y":4.21,"p":"X (Twitter)"},{"x":10.15,"y":3.07,"p":"TikTok"},{"x":10.09,"y":3.59,"p":"TikTok"},{"x":8.88,"y":3.46,"p":"TikTok"},{"x":11.23,"y":2.59,"p":"TikTok"},{"x":3.81,"y":5.09,"p":"Snapchat"},{"x":7.08,"y":3.41,"p":"Instagram"},{"x":5.97,"y":4.33,"p":"Reddit"},{"x":12.06,"y":3.25,"p":"YouTube Shorts"},{"x":7.89,"y":3.92,"p":"Snapchat"},{"x":9.95,"y":4.21,"p":"Instagram"},{"x":6.4,"y":4.97,"p":"Snapchat"},{"x":6.76,"y":4.11,"p":"Instagram"},{"x":7.98,"y":3.89,"p":"Snapchat"},{"x":8.93,"y":4.72,"p":"TikTok"},{"x":10.25,"y":3.51,"p":"Instagram"},{"x":8.2,"y":4.06,"p":"YouTube Shorts"},{"x":6.32,"y":4.89,"p":"Snapchat"},{"x":8.66,"y":4.69,"p":"TikTok"},{"x":4.01,"y":5.65,"p":"Reddit"},{"x":9.69,"y":3.68,"p":"TikTok"},{"x":9.81,"y":3.54,"p":"TikTok"},{"x":9.53,"y":2.85,"p":"YouTube Shorts"},{"x":10.65,"y":3.94,"p":"TikTok"},{"x":9.58,"y":4.11,"p":"YouTube Shorts"},{"x":9.99,"y":2.52,"p":"YouTube Shorts"},{"x":10.3,"y":3.9,"p":"TikTok"},{"x":8.96,"y":3.2,"p":"Instagram"},{"x":6.22,"y":5.21,"p":"Instagram"},{"x":7.74,"y":3.28,"p":"X (Twitter)"},{"x":8.83,"y":2.92,"p":"YouTube Shorts"},{"x":5.04,"y":4.87,"p":"Facebook"},{"x":7.36,"y":5.08,"p":"Instagram"},{"x":8.26,"y":4.3,"p":"Instagram"},{"x":9.71,"y":3.93,"p":"TikTok"},{"x":11.54,"y":3.96,"p":"TikTok"},{"x":10.28,"y":3.16,"p":"Instagram"},{"x":6.14,"y":3.91,"p":"X (Twitter)"},{"x":8.62,"y":3.81,"p":"TikTok"},{"x":7.55,"y":5.26,"p":"Instagram"},{"x":8.59,"y":4.16,"p":"Instagram"},{"x":7.78,"y":4.9,"p":"Instagram"},{"x":5.61,"y":5.08,"p":"Facebook"},{"x":8.27,"y":4.87,"p":"TikTok"},{"x":7.21,"y":4.49,"p":"Instagram"},{"x":6.92,"y":3.4,"p":"Reddit"},{"x":10,"y":4.12,"p":"Instagram"},{"x":4.83,"y":5.71,"p":"Snapchat"},{"x":10.95,"y":4.15,"p":"TikTok"},{"x":4.32,"y":5.42,"p":"Snapchat"},{"x":6.95,"y":3.6,"p":"YouTube Shorts"}],"18-24":[{"x":6.67,"y":3.88,"p":"Instagram"},{"x":6.36,"y":5.48,"p":"YouTube Shorts"},{"x":8.33,"y":4.56,"p":"Instagram"},{"x":3.15,"y":4.97,"p":"Snapchat"},{"x":6.89,"y":5.54,"p":"Reddit"},{"x":6.41,"y":4.14,"p":"Instagram"},{"x":9.68,"y":4.5,"p":"Instagram"},{"x":6.04,"y":4.3,"p":"Snapchat"},{"x":5.43,"y":4.73,"p":"X (Twitter)"},{"x":9.06,"y":2.98,"p":"TikTok"},{"x":7.64,"y":4.39,"p":"Instagram"},{"x":7.91,"y":4.15,"p":"X (Twitter)"},{"x":7.75,"y":4.02,"p":"Instagram"},{"x":9.16,"y":4.19,"p":"Instagram"},{"x":8.55,"y":3.56,"p":"YouTube Shorts"},{"x":8.24,"y":4.57,"p":"Instagram"},{"x":7.31,"y":4.03,"p":"YouTube Shorts"},{"x":9.27,"y":3.14,"p":"Instagram"},{"x":9.25,"y":3.88,"p":"Instagram"},{"x":6.3,"y":4.06,"p":"YouTube Shorts"},{"x":7.6,"y":4.31,"p":"Instagram"},{"x":5.15,"y":5.16,"p":"Reddit"},{"x":8.34,"y":4.03,"p":"TikTok"},{"x":6.04,"y":4.5,"p":"Instagram"},{"x":8.02,"y":4.47,"p":"YouTube Shorts"},{"x":6.27,"y":3.71,"p":"Snapchat"},{"x":5.79,"y":3.81,"p":"Snapchat"},{"x":8.06,"y":3.26,"p":"YouTube Shorts"},{"x":5.62,"y":5.67,"p":"Instagram"},{"x":8.03,"y":4.41,"p":"Instagram"},{"x":7.17,"y":4.27,"p":"Instagram"},{"x":8.3,"y":3.77,"p":"TikTok"},{"x":6.16,"y":4.2,"p":"Snapchat"},{"x":5.82,"y":3.71,"p":"Reddit"},{"x":7,"y":5.34,"p":"YouTube Shorts"},{"x":6.85,"y":4.98,"p":"Instagram"},{"x":8.84,"y":4.25,"p":"Instagram"},{"x":4.69,"y":4.62,"p":"X (Twitter)"},{"x":7.08,"y":4.52,"p":"TikTok"},{"x":9.67,"y":4.22,"p":"TikTok"},{"x":9.21,"y":3.66,"p":"TikTok"},{"x":5.3,"y":4.76,"p":"Reddit"},{"x":8.53,"y":4.14,"p":"Instagram"},{"x":10.66,"y":5.05,"p":"TikTok"},{"x":4.21,"y":5.34,"p":"Reddit"},{"x":6.29,"y":5.05,"p":"X (Twitter)"},{"x":7.64,"y":3.98,"p":"TikTok"},{"x":8.94,"y":3.63,"p":"YouTube Shorts"},{"x":4.73,"y":4.83,"p":"Reddit"},{"x":5.1,"y":4.7,"p":"Snapchat"},{"x":7.1,"y":3.47,"p":"YouTube Shorts"},{"x":10.33,"y":4.57,"p":"TikTok"},{"x":6.64,"y":4.25,"p":"Snapchat"},{"x":7.9,"y":3.03,"p":"TikTok"},{"x":8.06,"y":4.61,"p":"Instagram"},{"x":7.99,"y":3.99,"p":"YouTube Shorts"},{"x":8.26,"y":4.8,"p":"YouTube Shorts"},{"x":5.18,"y":5.45,"p":"Snapchat"},{"x":8.7,"y":2.82,"p":"Instagram"},{"x":4.25,"y":6.78,"p":"Snapchat"},{"x":7.53,"y":4.24,"p":"YouTube Shorts"},{"x":9.02,"y":3.93,"p":"YouTube Shorts"},{"x":7.53,"y":4.01,"p":"TikTok"},{"x":9.73,"y":3.09,"p":"TikTok"},{"x":7.78,"y":3.99,"p":"Instagram"},{"x":7.52,"y":4.3,"p":"Instagram"},{"x":7.14,"y":4.3,"p":"YouTube Shorts"},{"x":7.35,"y":5.77,"p":"YouTube Shorts"},{"x":7.98,"y":4.82,"p":"TikTok"},{"x":4.91,"y":4.45,"p":"YouTube Shorts"},{"x":7.82,"y":3.8,"p":"Instagram"},{"x":7.21,"y":3.63,"p":"TikTok"},{"x":5.82,"y":5.06,"p":"Instagram"},{"x":5.1,"y":5,"p":"X (Twitter)"},{"x":7.91,"y":4.89,"p":"Snapchat"},{"x":6.34,"y":4.31,"p":"YouTube Shorts"},{"x":8.95,"y":3.75,"p":"YouTube Shorts"},{"x":5.69,"y":4.65,"p":"YouTube Shorts"},{"x":6.68,"y":3.74,"p":"YouTube Shorts"},{"x":5.38,"y":4.76,"p":"Facebook"},{"x":7.12,"y":5.04,"p":"YouTube Shorts"},{"x":11.11,"y":3.92,"p":"Instagram"},{"x":4.67,"y":5.45,"p":"Reddit"},{"x":4.73,"y":3.87,"p":"Reddit"},{"x":6.6,"y":5.32,"p":"Instagram"},{"x":5.95,"y":4.7,"p":"Reddit"},{"x":6.78,"y":4.17,"p":"YouTube Shorts"},{"x":12.74,"y":3.26,"p":"TikTok"},{"x":7.97,"y":4.18,"p":"Instagram"},{"x":5.93,"y":4.03,"p":"Instagram"},{"x":8.15,"y":4.89,"p":"TikTok"},{"x":4.06,"y":4.98,"p":"Snapchat"},{"x":9.38,"y":3.67,"p":"Instagram"},{"x":8.47,"y":3.71,"p":"Instagram"},{"x":9.19,"y":2.94,"p":"YouTube Shorts"},{"x":6.78,"y":5.2,"p":"Snapchat"},{"x":7.64,"y":5.17,"p":"YouTube Shorts"},{"x":7.62,"y":3.75,"p":"TikTok"},{"x":7.48,"y":4.89,"p":"TikTok"},{"x":8.86,"y":3.48,"p":"YouTube Shorts"},{"x":4.7,"y":4.67,"p":"Reddit"},{"x":9.13,"y":4.16,"p":"YouTube Shorts"},{"x":5.15,"y":5.7,"p":"Reddit"},{"x":7.67,"y":5.05,"p":"YouTube Shorts"},{"x":9.28,"y":4.78,"p":"YouTube Shorts"},{"x":6.04,"y":5.57,"p":"Instagram"},{"x":6.94,"y":4.75,"p":"X (Twitter)"},{"x":6.37,"y":4.92,"p":"Reddit"},{"x":8.92,"y":4.42,"p":"YouTube Shorts"},{"x":5.72,"y":4.65,"p":"X (Twitter)"},{"x":8.73,"y":3.81,"p":"TikTok"},{"x":4.76,"y":5.47,"p":"Snapchat"},{"x":7.55,"y":4.36,"p":"Instagram"},{"x":6.04,"y":5.87,"p":"Snapchat"},{"x":7.19,"y":4.33,"p":"YouTube Shorts"},{"x":9.56,"y":4.3,"p":"TikTok"},{"x":5.22,"y":4.76,"p":"Snapchat"},{"x":8.56,"y":3.94,"p":"TikTok"},{"x":6.67,"y":5.27,"p":"YouTube Shorts"},{"x":6.54,"y":3.63,"p":"YouTube Shorts"}],"25-34":[{"x":4.93,"y":4.97,"p":"Facebook"},{"x":7.94,"y":4.15,"p":"YouTube Shorts"},{"x":7.16,"y":5.07,"p":"TikTok"},{"x":5.51,"y":5.4,"p":"YouTube Shorts"},{"x":6.89,"y":5.31,"p":"Facebook"},{"x":3.84,"y":5.97,"p":"X (Twitter)"},{"x":5.68,"y":5.41,"p":"Facebook"},{"x":7.22,"y":3.76,"p":"YouTube Shorts"},{"x":4.33,"y":5.88,"p":"Reddit"},{"x":8.83,"y":4.72,"p":"TikTok"},{"x":5.8,"y":4.27,"p":"X (Twitter)"},{"x":2.96,"y":4.56,"p":"Reddit"},{"x":7.25,"y":3.98,"p":"TikTok"},{"x":3.34,"y":5.83,"p":"Facebook"},{"x":7.03,"y":4.46,"p":"TikTok"},{"x":6.82,"y":3.99,"p":"Instagram"},{"x":6.54,"y":4.57,"p":"TikTok"},{"x":2.54,"y":5.49,"p":"X (Twitter)"},{"x":4.51,"y":5.34,"p":"TikTok"},{"x":4.31,"y":5.57,"p":"X (Twitter)"},{"x":7.59,"y":3.51,"p":"YouTube Shorts"},{"x":6.5,"y":4.78,"p":"X (Twitter)"},{"x":5.83,"y":4.93,"p":"Instagram"},{"x":8.33,"y":4.79,"p":"YouTube Shorts"},{"x":6.03,"y":4.82,"p":"Reddit"},{"x":5.61,"y":4.46,"p":"Facebook"},{"x":9.23,"y":4.19,"p":"TikTok"},{"x":7.57,"y":3.6,"p":"TikTok"},{"x":4.01,"y":4.4,"p":"Facebook"},{"x":3.83,"y":4.24,"p":"Facebook"},{"x":2.87,"y":4.45,"p":"Facebook"},{"x":6.67,"y":4.16,"p":"X (Twitter)"},{"x":6.76,"y":4.5,"p":"Instagram"},{"x":6.71,"y":4.8,"p":"Instagram"},{"x":4.42,"y":5.27,"p":"Snapchat"},{"x":5.3,"y":5.52,"p":"Facebook"},{"x":4.59,"y":4.08,"p":"Snapchat"},{"x":5.92,"y":4.05,"p":"Facebook"},{"x":6.75,"y":4.07,"p":"Snapchat"},{"x":7.32,"y":4.43,"p":"TikTok"},{"x":3.88,"y":4.7,"p":"Reddit"},{"x":7.62,"y":3.53,"p":"TikTok"},{"x":3.47,"y":4.26,"p":"Facebook"},{"x":4.08,"y":4.99,"p":"Reddit"},{"x":4.97,"y":4.35,"p":"Snapchat"},{"x":6.57,"y":4.35,"p":"YouTube Shorts"},{"x":4.5,"y":5.07,"p":"Instagram"},{"x":7.57,"y":4.66,"p":"YouTube Shorts"},{"x":9.02,"y":4.34,"p":"YouTube Shorts"},{"x":8.24,"y":4.2,"p":"Instagram"},{"x":5.68,"y":5.47,"p":"Instagram"},{"x":4.49,"y":4.14,"p":"Facebook"},{"x":7.37,"y":5.06,"p":"Instagram"},{"x":6.17,"y":4.61,"p":"TikTok"},{"x":8.1,"y":4.11,"p":"TikTok"},{"x":6.41,"y":5.15,"p":"YouTube Shorts"},{"x":5.2,"y":5.81,"p":"X (Twitter)"},{"x":7.71,"y":5.18,"p":"TikTok"},{"x":6.18,"y":5.39,"p":"TikTok"},{"x":6.04,"y":4.62,"p":"Reddit"},{"x":9.93,"y":3.25,"p":"TikTok"},{"x":4.62,"y":5.03,"p":"Reddit"},{"x":5.22,"y":4.53,"p":"Facebook"},{"x":9.56,"y":4.04,"p":"Instagram"},{"x":3.93,"y":5.25,"p":"Facebook"},{"x":2.75,"y":5.52,"p":"Snapchat"},{"x":6.11,"y":3.93,"p":"Instagram"},{"x":7.24,"y":4.71,"p":"Instagram"},{"x":3.62,"y":5.71,"p":"X (Twitter)"},{"x":7.81,"y":4.31,"p":"TikTok"},{"x":8.01,"y":3.89,"p":"YouTube Shorts"},{"x":6.77,"y":4.85,"p":"TikTok"},{"x":7.8,"y":4.48,"p":"Instagram"},{"x":4.19,"y":5.21,"p":"Instagram"},{"x":7.63,"y":4.16,"p":"YouTube Shorts"},{"x":5.89,"y":4.05,"p":"Reddit"},{"x":5.43,"y":4.24,"p":"Facebook"},{"x":6.98,"y":5.02,"p":"TikTok"},{"x":8.17,"y":5.01,"p":"Instagram"},{"x":4.7,"y":4.95,"p":"Facebook"},{"x":4.36,"y":5.38,"p":"Facebook"},{"x":5.43,"y":5.53,"p":"Instagram"},{"x":8.16,"y":5.11,"p":"YouTube Shorts"},{"x":5.27,"y":5.47,"p":"Facebook"},{"x":2.93,"y":5.18,"p":"Facebook"},{"x":7.77,"y":3.65,"p":"Instagram"},{"x":6.29,"y":5.03,"p":"Instagram"},{"x":8.31,"y":5.12,"p":"Instagram"},{"x":7.76,"y":4.71,"p":"YouTube Shorts"},{"x":7.75,"y":4.29,"p":"Instagram"},{"x":6.29,"y":4.72,"p":"YouTube Shorts"},{"x":7.82,"y":4.43,"p":"YouTube Shorts"},{"x":9.38,"y":3.16,"p":"TikTok"},{"x":8.44,"y":3.17,"p":"TikTok"},{"x":2.29,"y":6.18,"p":"Reddit"},{"x":6.52,"y":4.23,"p":"Instagram"},{"x":7.23,"y":4.32,"p":"TikTok"},{"x":5.7,"y":4.29,"p":"X (Twitter)"},{"x":5.86,"y":5.62,"p":"Instagram"},{"x":9.36,"y":5.05,"p":"TikTok"},{"x":7.34,"y":4.14,"p":"Instagram"},{"x":8.2,"y":3.71,"p":"TikTok"},{"x":7.14,"y":4.73,"p":"Instagram"},{"x":5.06,"y":5.67,"p":"Snapchat"},{"x":5.99,"y":5.38,"p":"Snapchat"},{"x":6.25,"y":4.14,"p":"Instagram"},{"x":8.01,"y":3.04,"p":"TikTok"},{"x":5.11,"y":4.1,"p":"Snapchat"},{"x":8.29,"y":3.68,"p":"TikTok"},{"x":5.78,"y":6.13,"p":"Instagram"},{"x":6.06,"y":5.99,"p":"YouTube Shorts"},{"x":6.61,"y":4.29,"p":"Instagram"},{"x":4.3,"y":5.57,"p":"Reddit"},{"x":5.68,"y":4.88,"p":"YouTube Shorts"},{"x":8.34,"y":3.76,"p":"TikTok"},{"x":5.86,"y":5.52,"p":"X (Twitter)"},{"x":6.9,"y":4.97,"p":"Instagram"},{"x":7.42,"y":4.18,"p":"TikTok"},{"x":3.57,"y":4.27,"p":"Facebook"},{"x":3.83,"y":4.8,"p":"X (Twitter)"}],"35-49":[{"x":5.26,"y":5.57,"p":"Reddit"},{"x":5.11,"y":5.48,"p":"X (Twitter)"},{"x":8.98,"y":4.19,"p":"TikTok"},{"x":8.48,"y":4.64,"p":"Instagram"},{"x":7.67,"y":4.09,"p":"TikTok"},{"x":3.68,"y":5.11,"p":"Snapchat"},{"x":6.24,"y":4.6,"p":"Instagram"},{"x":4.91,"y":4.9,"p":"X (Twitter)"},{"x":5.41,"y":5.53,"p":"TikTok"},{"x":4.69,"y":4.49,"p":"X (Twitter)"},{"x":3.29,"y":6.43,"p":"Facebook"},{"x":4.17,"y":5.03,"p":"Facebook"},{"x":4.24,"y":5.18,"p":"Facebook"},{"x":7.5,"y":3.89,"p":"Instagram"},{"x":4.56,"y":6.24,"p":"Reddit"},{"x":5.81,"y":5.58,"p":"Instagram"},{"x":4.87,"y":4.73,"p":"Facebook"},{"x":4.76,"y":5.82,"p":"Facebook"},{"x":5.15,"y":4.39,"p":"YouTube Shorts"},{"x":2.1,"y":5.62,"p":"Reddit"},{"x":3.41,"y":5.41,"p":"X (Twitter)"},{"x":6.32,"y":5,"p":"TikTok"},{"x":7.39,"y":4.65,"p":"Instagram"},{"x":4.68,"y":7.12,"p":"Reddit"},{"x":4.62,"y":4.35,"p":"X (Twitter)"},{"x":3.67,"y":5.95,"p":"Facebook"},{"x":3.73,"y":6.06,"p":"Instagram"},{"x":8,"y":3.83,"p":"Instagram"},{"x":3.06,"y":6.13,"p":"Facebook"},{"x":2.03,"y":6.28,"p":"Facebook"},{"x":4.12,"y":5.9,"p":"Facebook"},{"x":5.51,"y":4.09,"p":"Facebook"},{"x":2.54,"y":4.83,"p":"Facebook"},{"x":5.01,"y":4,"p":"X (Twitter)"},{"x":3.38,"y":5.24,"p":"Facebook"},{"x":6.39,"y":4.05,"p":"YouTube Shorts"},{"x":3.97,"y":5.49,"p":"Facebook"},{"x":6.98,"y":4.91,"p":"Snapchat"},{"x":4.35,"y":5.09,"p":"Facebook"},{"x":2.86,"y":5.93,"p":"Facebook"},{"x":5.51,"y":4.79,"p":"X (Twitter)"},{"x":4.72,"y":4.75,"p":"Facebook"},{"x":5.6,"y":4.95,"p":"Facebook"},{"x":3.8,"y":4.77,"p":"Reddit"},{"x":3.33,"y":5.39,"p":"Reddit"},{"x":3.67,"y":6.43,"p":"Instagram"},{"x":4.52,"y":4.97,"p":"Facebook"},{"x":4.25,"y":5.15,"p":"Facebook"},{"x":6.58,"y":5.12,"p":"Instagram"},{"x":6.84,"y":5.47,"p":"Reddit"},{"x":5.81,"y":4.79,"p":"Instagram"},{"x":5.48,"y":5.17,"p":"Instagram"},{"x":7.64,"y":4.43,"p":"Snapchat"},{"x":3.79,"y":3.85,"p":"Reddit"},{"x":4.59,"y":4.65,"p":"X (Twitter)"},{"x":4.83,"y":5.99,"p":"X (Twitter)"},{"x":5.37,"y":5.74,"p":"Reddit"},{"x":5.38,"y":5.81,"p":"Facebook"},{"x":5.29,"y":4.68,"p":"Instagram"},{"x":3.35,"y":4.91,"p":"X (Twitter)"},{"x":3.7,"y":3.85,"p":"Facebook"},{"x":3.09,"y":5.54,"p":"Facebook"},{"x":7.72,"y":4.1,"p":"YouTube Shorts"},{"x":5.35,"y":4.89,"p":"Facebook"},{"x":7.27,"y":4.57,"p":"YouTube Shorts"},{"x":5.02,"y":5.47,"p":"TikTok"},{"x":7.12,"y":4.65,"p":"TikTok"},{"x":4.76,"y":4.56,"p":"YouTube Shorts"},{"x":6.6,"y":3.94,"p":"YouTube Shorts"},{"x":5.98,"y":5.19,"p":"X (Twitter)"},{"x":3.34,"y":5.54,"p":"Snapchat"},{"x":3.59,"y":4.9,"p":"X (Twitter)"},{"x":5.38,"y":4.56,"p":"TikTok"},{"x":2.48,"y":5.44,"p":"Facebook"},{"x":4.26,"y":6.08,"p":"X (Twitter)"},{"x":3.16,"y":6.36,"p":"Reddit"},{"x":4.07,"y":6.02,"p":"Facebook"},{"x":5.32,"y":4.27,"p":"Facebook"},{"x":6.64,"y":5.11,"p":"Instagram"},{"x":3.39,"y":5.79,"p":"Facebook"},{"x":5.24,"y":5.68,"p":"Instagram"},{"x":7.59,"y":4.24,"p":"TikTok"},{"x":1.78,"y":7.21,"p":"Facebook"},{"x":6.95,"y":3.89,"p":"Instagram"},{"x":4.69,"y":6.09,"p":"Instagram"},{"x":6.55,"y":5.33,"p":"Instagram"},{"x":6.86,"y":4.05,"p":"Instagram"},{"x":2.32,"y":5.38,"p":"Facebook"},{"x":7.06,"y":3.79,"p":"Facebook"},{"x":4.87,"y":5.52,"p":"YouTube Shorts"},{"x":5.29,"y":5.57,"p":"Snapchat"},{"x":5.63,"y":4.3,"p":"Facebook"},{"x":5.84,"y":4.23,"p":"Facebook"},{"x":5.7,"y":5.03,"p":"Instagram"},{"x":5.52,"y":5.5,"p":"TikTok"},{"x":3.42,"y":4.45,"p":"Facebook"},{"x":3.29,"y":5.68,"p":"Facebook"},{"x":2.44,"y":5.94,"p":"Reddit"},{"x":6.26,"y":5.55,"p":"YouTube Shorts"},{"x":3.92,"y":5.87,"p":"Snapchat"},{"x":5.01,"y":5.72,"p":"X (Twitter)"},{"x":2.98,"y":5.61,"p":"Facebook"},{"x":6.89,"y":4.45,"p":"Instagram"},{"x":4.59,"y":5.02,"p":"Reddit"},{"x":7.25,"y":4.88,"p":"TikTok"},{"x":4.58,"y":5.14,"p":"Reddit"},{"x":5.71,"y":4.51,"p":"Instagram"},{"x":7.05,"y":4.36,"p":"Instagram"},{"x":3.99,"y":4.64,"p":"Facebook"},{"x":7.14,"y":3.7,"p":"YouTube Shorts"},{"x":2.53,"y":5.02,"p":"Facebook"},{"x":5.58,"y":5.93,"p":"TikTok"},{"x":8.65,"y":4.47,"p":"Instagram"},{"x":4.27,"y":5.56,"p":"Snapchat"},{"x":4.38,"y":4.94,"p":"Snapchat"},{"x":6.82,"y":4.1,"p":"TikTok"},{"x":4.07,"y":5.2,"p":"Facebook"},{"x":9.46,"y":4.44,"p":"TikTok"},{"x":7,"y":4.83,"p":"TikTok"},{"x":7.72,"y":4.24,"p":"Instagram"}],"50+":[{"x":4.48,"y":6.17,"p":"Snapchat"},{"x":6.79,"y":4.82,"p":"TikTok"},{"x":3.02,"y":5.05,"p":"Facebook"},{"x":3.15,"y":5.3,"p":"Facebook"},{"x":3.96,"y":4.21,"p":"Instagram"},{"x":5.24,"y":5.43,"p":"YouTube Shorts"},{"x":5.69,"y":5.82,"p":"Facebook"},{"x":2.19,"y":5.48,"p":"X (Twitter)"},{"x":3.44,"y":4.29,"p":"YouTube Shorts"},{"x":5.88,"y":5.59,"p":"YouTube Shorts"},{"x":4.25,"y":5.82,"p":"YouTube Shorts"},{"x":4.89,"y":6.18,"p":"YouTube Shorts"},{"x":2.21,"y":4.6,"p":"Facebook"},{"x":3.47,"y":5.09,"p":"Facebook"},{"x":3.92,"y":5.73,"p":"Facebook"},{"x":4.74,"y":4.53,"p":"Facebook"},{"x":7.15,"y":3.76,"p":"YouTube Shorts"},{"x":1.85,"y":5.63,"p":"Facebook"},{"x":2.57,"y":5.54,"p":"Facebook"},{"x":5.92,"y":4.41,"p":"X (Twitter)"},{"x":5.59,"y":4.55,"p":"YouTube Shorts"},{"x":5.1,"y":5.68,"p":"Instagram"},{"x":1.36,"y":5.92,"p":"X (Twitter)"},{"x":3.81,"y":5.75,"p":"Facebook"},{"x":3.09,"y":5.12,"p":"Instagram"},{"x":7.53,"y":3.77,"p":"Instagram"},{"x":5.92,"y":6.11,"p":"YouTube Shorts"},{"x":4.46,"y":5.05,"p":"TikTok"},{"x":4.36,"y":6.55,"p":"YouTube Shorts"},{"x":4.49,"y":5.04,"p":"X (Twitter)"},{"x":3.82,"y":5.7,"p":"Facebook"},{"x":2.27,"y":5.76,"p":"Reddit"},{"x":3.7,"y":4.85,"p":"Instagram"},{"x":3.75,"y":5.29,"p":"Facebook"},{"x":5.46,"y":4,"p":"Facebook"},{"x":5.18,"y":5.13,"p":"Instagram"},{"x":2.28,"y":6.14,"p":"Facebook"},{"x":3.64,"y":6.23,"p":"X (Twitter)"},{"x":2.84,"y":5.07,"p":"Facebook"},{"x":3.73,"y":5.65,"p":"Facebook"},{"x":3.27,"y":4.28,"p":"Reddit"},{"x":3.85,"y":5.01,"p":"Facebook"},{"x":2.5,"y":6.38,"p":"Facebook"},{"x":3.81,"y":4.35,"p":"Reddit"},{"x":4.97,"y":5.59,"p":"YouTube Shorts"},{"x":4.01,"y":5.67,"p":"Snapchat"},{"x":3.37,"y":5.7,"p":"Facebook"},{"x":3.33,"y":4.81,"p":"Facebook"},{"x":6.37,"y":4.71,"p":"Instagram"},{"x":4.48,"y":5.09,"p":"Facebook"},{"x":6.58,"y":4.69,"p":"YouTube Shorts"},{"x":3.85,"y":4.8,"p":"YouTube Shorts"},{"x":5.73,"y":4.51,"p":"Instagram"},{"x":4.09,"y":6.35,"p":"Instagram"},{"x":2.6,"y":6.1,"p":"Facebook"},{"x":3.35,"y":5.8,"p":"YouTube Shorts"},{"x":6.28,"y":5.12,"p":"Instagram"},{"x":3.71,"y":6.26,"p":"Facebook"},{"x":3.72,"y":5.11,"p":"Facebook"},{"x":5.63,"y":4.43,"p":"TikTok"},{"x":6.51,"y":4.43,"p":"Instagram"},{"x":3.96,"y":5.19,"p":"YouTube Shorts"},{"x":4.8,"y":5.85,"p":"Instagram"},{"x":3.91,"y":6.01,"p":"Facebook"},{"x":4.28,"y":5.19,"p":"TikTok"},{"x":2.29,"y":6.07,"p":"Facebook"},{"x":5.7,"y":5.51,"p":"Facebook"},{"x":4.86,"y":5.05,"p":"Reddit"},{"x":5.22,"y":4.17,"p":"Instagram"},{"x":3.29,"y":5.65,"p":"Snapchat"},{"x":3.72,"y":4.88,"p":"Facebook"},{"x":4.67,"y":5.14,"p":"YouTube Shorts"},{"x":4.36,"y":5.52,"p":"YouTube Shorts"},{"x":2.28,"y":5.62,"p":"X (Twitter)"},{"x":4.78,"y":5.08,"p":"TikTok"},{"x":2.04,"y":6.7,"p":"Reddit"},{"x":4.34,"y":4.28,"p":"Instagram"},{"x":3.44,"y":5.88,"p":"Facebook"},{"x":3.91,"y":6.23,"p":"Facebook"},{"x":3,"y":4.62,"p":"Snapchat"},{"x":3.89,"y":5.24,"p":"Facebook"},{"x":6.01,"y":5.46,"p":"YouTube Shorts"},{"x":5.82,"y":4.25,"p":"Instagram"},{"x":4.74,"y":5.07,"p":"YouTube Shorts"},{"x":3.02,"y":4.73,"p":"X (Twitter)"},{"x":5.4,"y":4.29,"p":"YouTube Shorts"},{"x":4.21,"y":4.72,"p":"Facebook"},{"x":2.43,"y":5.97,"p":"Facebook"},{"x":3.09,"y":5.82,"p":"Reddit"},{"x":5.64,"y":4.24,"p":"YouTube Shorts"},{"x":4.71,"y":5.21,"p":"Instagram"},{"x":3.75,"y":5.89,"p":"Facebook"},{"x":4,"y":5.4,"p":"Facebook"},{"x":6.61,"y":4.92,"p":"TikTok"},{"x":3.68,"y":5.28,"p":"Facebook"},{"x":3.93,"y":5.48,"p":"Instagram"},{"x":2.28,"y":5.25,"p":"Reddit"},{"x":4.09,"y":5.83,"p":"Facebook"},{"x":4.46,"y":6.32,"p":"Instagram"},{"x":4.78,"y":6.38,"p":"Facebook"},{"x":2.53,"y":6.24,"p":"Facebook"},{"x":4.86,"y":4.29,"p":"X (Twitter)"},{"x":3.51,"y":5.07,"p":"Reddit"},{"x":3.12,"y":6.04,"p":"Facebook"},{"x":6.47,"y":3.99,"p":"YouTube Shorts"},{"x":2.82,"y":5.17,"p":"X (Twitter)"},{"x":2.22,"y":6.62,"p":"Facebook"},{"x":3.42,"y":5.24,"p":"Facebook"},{"x":4.63,"y":4.46,"p":"Facebook"},{"x":1.94,"y":6.05,"p":"Facebook"},{"x":6.15,"y":4.75,"p":"Instagram"},{"x":5.07,"y":6.01,"p":"Snapchat"},{"x":4.82,"y":5.4,"p":"Facebook"},{"x":3.76,"y":5.53,"p":"Facebook"},{"x":5.65,"y":5.1,"p":"YouTube Shorts"},{"x":3,"y":6.03,"p":"Facebook"},{"x":6.02,"y":4.43,"p":"Instagram"},{"x":2.68,"y":4.64,"p":"Facebook"},{"x":2.63,"y":6.39,"p":"Facebook"},{"x":2.96,"y":4.72,"p":"Facebook"}]},"trendline":{"slope":-0.2649,"intercept":6.3293,"r":-0.68,"r2":0.463,"x1":0.2,"y1":6.276,"x2":12.74,"y2":2.954,"n":3000}},"anxiety_vs_sessions":{"points_by_age_group":{"13-17":[{"x":4.86,"y":5.54,"p":"Snapchat"},{"x":6.02,"y":7.3,"p":"Facebook"},{"x":9.51,"y":7.64,"p":"YouTube Shorts"},{"x":9.33,"y":6.35,"p":"YouTube Shorts"},{"x":6.13,"y":6.08,"p":"X (Twitter)"},{"x":7.51,"y":5.76,"p":"YouTube Shorts"},{"x":12.07,"y":8.61,"p":"TikTok"},{"x":5.61,"y":5.3,"p":"Snapchat"},{"x":9.83,"y":7.24,"p":"YouTube Shorts"},{"x":9,"y":6.82,"p":"TikTok"},{"x":5.28,"y":6.64,"p":"X (Twitter)"},{"x":9.81,"y":6.29,"p":"TikTok"},{"x":7.05,"y":6.14,"p":"Snapchat"},{"x":7.98,"y":6.65,"p":"YouTube Shorts"},{"x":6.25,"y":7.33,"p":"Snapchat"},{"x":9.41,"y":6.66,"p":"YouTube Shorts"},{"x":7.45,"y":6.66,"p":"YouTube Shorts"},{"x":10.21,"y":6.87,"p":"Instagram"},{"x":2.65,"y":3.74,"p":"Facebook"},{"x":7.2,"y":5.72,"p":"Snapchat"},{"x":8.29,"y":6.81,"p":"TikTok"},{"x":9.72,"y":7.62,"p":"YouTube Shorts"},{"x":11.32,"y":7.02,"p":"TikTok"},{"x":9.91,"y":7.71,"p":"Instagram"},{"x":10.84,"y":8.07,"p":"TikTok"},{"x":8.82,"y":6.35,"p":"Instagram"},{"x":9.32,"y":8.59,"p":"TikTok"},{"x":8.56,"y":5.99,"p":"YouTube Shorts"},{"x":9.17,"y":6.94,"p":"TikTok"},{"x":9.4,"y":6.35,"p":"Instagram"},{"x":11.73,"y":9.04,"p":"TikTok"},{"x":8.06,"y":6.73,"p":"Instagram"},{"x":9.13,"y":7.09,"p":"TikTok"},{"x":6.2,"y":5.06,"p":"Snapchat"},{"x":6.59,"y":5.44,"p":"Instagram"},{"x":6.46,"y":4.83,"p":"Snapchat"},{"x":8.67,"y":6.77,"p":"Instagram"},{"x":10.46,"y":7.39,"p":"TikTok"},{"x":9.8,"y":7.71,"p":"TikTok"},{"x":9.42,"y":6.33,"p":"TikTok"},{"x":9.27,"y":6.28,"p":"Instagram"},{"x":8.26,"y":6.99,"p":"TikTok"},{"x":10.55,"y":7.82,"p":"Instagram"},{"x":10.67,"y":8.88,"p":"TikTok"},{"x":8.21,"y":6.5,"p":"YouTube Shorts"},{"x":9.69,"y":6.76,"p":"TikTok"},{"x":7.43,"y":6.24,"p":"X (Twitter)"},{"x":8.62,"y":6.59,"p":"Instagram"},{"x":10.39,"y":8.04,"p":"TikTok"},{"x":10.09,"y":7.89,"p":"TikTok"},{"x":8.97,"y":7.3,"p":"YouTube Shorts"},{"x":11.07,"y":7.94,"p":"TikTok"},{"x":5.99,"y":4.72,"p":"Snapchat"},{"x":6.14,"y":6,"p":"Reddit"},{"x":7.6,"y":5.87,"p":"TikTok"},{"x":11.72,"y":6.75,"p":"TikTok"},{"x":6.95,"y":6.74,"p":"Snapchat"},{"x":8.19,"y":6.37,"p":"YouTube Shorts"},{"x":6.8,"y":6.48,"p":"Instagram"},{"x":7.77,"y":7.39,"p":"YouTube Shorts"},{"x":8.8,"y":7.36,"p":"Instagram"},{"x":10.94,"y":7.27,"p":"Instagram"},{"x":9.56,"y":6.39,"p":"TikTok"},{"x":5.43,"y":5.74,"p":"Snapchat"},{"x":8.64,"y":6.18,"p":"TikTok"},{"x":7.96,"y":7.56,"p":"TikTok"},{"x":6.71,"y":7.31,"p":"Facebook"},{"x":6.43,"y":5.36,"p":"Snapchat"},{"x":10.46,"y":7.32,"p":"TikTok"},{"x":5.56,"y":6.11,"p":"X (Twitter)"},{"x":10.15,"y":7.27,"p":"TikTok"},{"x":10.09,"y":6.31,"p":"TikTok"},{"x":8.88,"y":6.28,"p":"TikTok"},{"x":11.23,"y":8.06,"p":"TikTok"},{"x":3.81,"y":4.88,"p":"Snapchat"},{"x":7.08,"y":7.24,"p":"Instagram"},{"x":5.97,"y":6.71,"p":"Reddit"},{"x":12.06,"y":8.72,"p":"YouTube Shorts"},{"x":7.89,"y":5.78,"p":"Snapchat"},{"x":9.95,"y":8.56,"p":"Instagram"},{"x":6.4,"y":5.03,"p":"Snapchat"},{"x":6.76,"y":5.97,"p":"Instagram"},{"x":7.98,"y":5.86,"p":"Snapchat"},{"x":8.93,"y":6.01,"p":"TikTok"},{"x":10.25,"y":6.78,"p":"Instagram"},{"x":8.2,"y":7.03,"p":"YouTube Shorts"},{"x":6.32,"y":5.85,"p":"Snapchat"},{"x":8.66,"y":6.25,"p":"TikTok"},{"x":4.01,"y":4.77,"p":"Reddit"},{"x":9.69,"y":7.54,"p":"TikTok"},{"x":9.81,"y":6.96,"p":"TikTok"},{"x":9.53,"y":6.89,"p":"YouTube Shorts"},{"x":10.65,"y":5.82,"p":"TikTok"},{"x":9.58,"y":7.36,"p":"YouTube Shorts"},{"x":9.99,"y":7.14,"p":"YouTube Shorts"},{"x":10.3,"y":7.26,"p":"TikTok"},{"x":8.96,"y":7.85,"p":"Instagram"},{"x":6.22,"y":5.23,"p":"Instagram"},{"x":7.74,"y":6.38,"p":"X (Twitter)"},{"x":8.83,"y":7.99,"p":"YouTube Shorts"},{"x":5.04,"y":5.46,"p":"Facebook"},{"x":7.36,"y":4.94,"p":"Instagram"},{"x":8.26,"y":6.42,"p":"Instagram"},{"x":9.71,"y":6.83,"p":"TikTok"},{"x":11.54,"y":8.08,"p":"TikTok"},{"x":10.28,"y":7.75,"p":"Instagram"},{"x":6.14,"y":6.05,"p":"X (Twitter)"},{"x":8.62,"y":6.97,"p":"TikTok"},{"x":7.55,"y":7.5,"p":"Instagram"},{"x":8.59,"y":6.55,"p":"Instagram"},{"x":7.78,"y":7.02,"p":"Instagram"},{"x":5.61,"y":5.82,"p":"Facebook"},{"x":8.27,"y":5.93,"p":"TikTok"},{"x":7.21,"y":6.47,"p":"Instagram"},{"x":6.92,"y":6.42,"p":"Reddit"},{"x":10,"y":7.18,"p":"Instagram"},{"x":4.83,"y":4.85,"p":"Snapchat"},{"x":10.95,"y":8.53,"p":"TikTok"},{"x":4.32,"y":5.52,"p":"Snapchat"},{"x":6.95,"y":5.37,"p":"YouTube Shorts"}],"18-24":[{"x":6.67,"y":4.56,"p":"Instagram"},{"x":6.36,"y":5.84,"p":"YouTube Shorts"},{"x":8.33,"y":6.64,"p":"Instagram"},{"x":3.15,"y":3.43,"p":"Snapchat"},{"x":6.89,"y":5.81,"p":"Reddit"},{"x":6.41,"y":5.64,"p":"Instagram"},{"x":9.68,"y":7.1,"p":"Instagram"},{"x":6.04,"y":5.97,"p":"Snapchat"},{"x":5.43,"y":6.46,"p":"X (Twitter)"},{"x":9.06,"y":6.8,"p":"TikTok"},{"x":7.64,"y":5.87,"p":"Instagram"},{"x":7.91,"y":5.9,"p":"X (Twitter)"},{"x":7.75,"y":6.2,"p":"Instagram"},{"x":9.16,"y":6.28,"p":"Instagram"},{"x":8.55,"y":6.16,"p":"YouTube Shorts"},{"x":8.24,"y":5.84,"p":"Instagram"},{"x":7.31,"y":7.37,"p":"YouTube Shorts"},{"x":9.27,"y":6.13,"p":"Instagram"},{"x":9.25,"y":7.54,"p":"Instagram"},{"x":6.3,"y":6.19,"p":"YouTube Shorts"},{"x":7.6,"y":5.08,"p":"Instagram"},{"x":5.15,"y":5.12,"p":"Reddit"},{"x":8.34,"y":5.15,"p":"TikTok"},{"x":6.04,"y":5.63,"p":"Instagram"},{"x":8.02,"y":5.28,"p":"YouTube Shorts"},{"x":6.27,"y":5.51,"p":"Snapchat"},{"x":5.79,"y":4.4,"p":"Snapchat"},{"x":8.06,"y":6.04,"p":"YouTube Shorts"},{"x":5.62,"y":4.16,"p":"Instagram"},{"x":8.03,"y":6.65,"p":"Instagram"},{"x":7.17,"y":5.6,"p":"Instagram"},{"x":8.3,"y":7,"p":"TikTok"},{"x":6.16,"y":5.7,"p":"Snapchat"},{"x":5.82,"y":5.83,"p":"Reddit"},{"x":7,"y":6.75,"p":"YouTube Shorts"},{"x":6.85,"y":5.57,"p":"Instagram"},{"x":8.84,"y":5.32,"p":"Instagram"},{"x":4.69,"y":5.09,"p":"X (Twitter)"},{"x":7.08,"y":5.63,"p":"TikTok"},{"x":9.67,"y":6.61,"p":"TikTok"},{"x":9.21,"y":6.59,"p":"TikTok"},{"x":5.3,"y":5.85,"p":"Reddit"},{"x":8.53,"y":5.81,"p":"Instagram"},{"x":10.66,"y":6.38,"p":"TikTok"},{"x":4.21,"y":5.65,"p":"Reddit"},{"x":6.29,"y":4.92,"p":"X (Twitter)"},{"x":7.64,"y":6.77,"p":"TikTok"},{"x":8.94,"y":6.62,"p":"YouTube Shorts"},{"x":4.73,"y":5.19,"p":"Reddit"},{"x":5.1,"y":4.78,"p":"Snapchat"},{"x":7.1,"y":6.13,"p":"YouTube Shorts"},{"x":10.33,"y":7.05,"p":"TikTok"},{"x":6.64,"y":5.89,"p":"Snapchat"},{"x":7.9,"y":6.84,"p":"TikTok"},{"x":8.06,"y":5.09,"p":"Instagram"},{"x":7.99,"y":7.18,"p":"YouTube Shorts"},{"x":8.26,"y":5.8,"p":"YouTube Shorts"},{"x":5.18,"y":5.15,"p":"Snapchat"},{"x":8.7,"y":5.63,"p":"Instagram"},{"x":4.25,"y":5.5,"p":"Snapchat"},{"x":7.53,"y":6.68,"p":"YouTube Shorts"},{"x":9.02,"y":6.17,"p":"YouTube Shorts"},{"x":7.53,"y":6.43,"p":"TikTok"},{"x":9.73,"y":6.45,"p":"TikTok"},{"x":7.78,"y":5.79,"p":"Instagram"},{"x":7.52,"y":6.53,"p":"Instagram"},{"x":7.14,"y":5.83,"p":"YouTube Shorts"},{"x":7.35,"y":5.65,"p":"YouTube Shorts"},{"x":7.98,"y":6.14,"p":"TikTok"},{"x":4.91,"y":5.06,"p":"YouTube Shorts"},{"x":7.82,"y":6.13,"p":"Instagram"},{"x":7.21,"y":5.85,"p":"TikTok"},{"x":5.82,"y":4.51,"p":"Instagram"},{"x":5.1,"y":4.8,"p":"X (Twitter)"},{"x":7.91,"y":6.58,"p":"Snapchat"},{"x":6.34,"y":5.15,"p":"YouTube Shorts"},{"x":8.95,"y":7.81,"p":"YouTube Shorts"},{"x":5.69,"y":5.32,"p":"YouTube Shorts"},{"x":6.68,"y":5.7,"p":"YouTube Shorts"},{"x":5.38,"y":5.72,"p":"Facebook"},{"x":7.12,"y":5.88,"p":"YouTube Shorts"},{"x":11.11,"y":7.22,"p":"Instagram"},{"x":4.67,"y":3.97,"p":"Reddit"},{"x":4.73,"y":5.22,"p":"Reddit"},{"x":6.6,"y":5.79,"p":"Instagram"},{"x":5.95,"y":4.46,"p":"Reddit"},{"x":6.78,"y":5.55,"p":"YouTube Shorts"},{"x":12.74,"y":8.66,"p":"TikTok"},{"x":7.97,"y":7.16,"p":"Instagram"},{"x":5.93,"y":4.81,"p":"Instagram"},{"x":8.15,"y":6.5,"p":"TikTok"},{"x":4.06,"y":6.76,"p":"Snapchat"},{"x":9.38,"y":5.55,"p":"Instagram"},{"x":8.47,"y":6.77,"p":"Instagram"},{"x":9.19,"y":7.98,"p":"YouTube Shorts"},{"x":6.78,"y":5.16,"p":"Snapchat"},{"x":7.64,"y":5.52,"p":"YouTube Shorts"},{"x":7.62,"y":6.48,"p":"TikTok"},{"x":7.48,"y":5.64,"p":"TikTok"},{"x":8.86,"y":7.1,"p":"YouTube Shorts"},{"x":4.7,"y":5.45,"p":"Reddit"},{"x":9.13,"y":5.58,"p":"YouTube Shorts"},{"x":5.15,"y":5.38,"p":"Reddit"},{"x":7.67,"y":5.78,"p":"YouTube Shorts"},{"x":9.28,"y":7.34,"p":"YouTube Shorts"},{"x":6.04,"y":5.16,"p":"Instagram"},{"x":6.94,"y":5.9,"p":"X (Twitter)"},{"x":6.37,"y":4.57,"p":"Reddit"},{"x":8.92,"y":6.45,"p":"YouTube Shorts"},{"x":5.72,"y":5.29,"p":"X (Twitter)"},{"x":8.73,"y":6.65,"p":"TikTok"},{"x":4.76,"y":5.09,"p":"Snapchat"},{"x":7.55,"y":7.75,"p":"Instagram"},{"x":6.04,"y":4.76,"p":"Snapchat"},{"x":7.19,"y":5.65,"p":"YouTube Shorts"},{"x":9.56,"y":6.66,"p":"TikTok"},{"x":5.22,"y":4.11,"p":"Snapchat"},{"x":8.56,"y":5.53,"p":"TikTok"},{"x":6.67,"y":4.47,"p":"YouTube Shorts"},{"x":6.54,"y":6.13,"p":"YouTube Shorts"}],"25-34":[{"x":4.93,"y":5.15,"p":"Facebook"},{"x":7.94,"y":5.01,"p":"YouTube Shorts"},{"x":7.16,"y":6.1,"p":"TikTok"},{"x":5.51,"y":4.03,"p":"YouTube Shorts"},{"x":6.89,"y":5.01,"p":"Facebook"},{"x":3.84,"y":3.72,"p":"X (Twitter)"},{"x":5.68,"y":5.32,"p":"Facebook"},{"x":7.22,"y":4.86,"p":"YouTube Shorts"},{"x":4.33,"y":4.67,"p":"Reddit"},{"x":8.83,"y":5.25,"p":"TikTok"},{"x":5.8,"y":4.32,"p":"X (Twitter)"},{"x":2.96,"y":4.91,"p":"Reddit"},{"x":7.25,"y":5.54,"p":"TikTok"},{"x":3.34,"y":4.61,"p":"Facebook"},{"x":7.03,"y":6,"p":"TikTok"},{"x":6.82,"y":5.75,"p":"Instagram"},{"x":6.54,"y":4.62,"p":"TikTok"},{"x":2.54,"y":4.61,"p":"X (Twitter)"},{"x":4.51,"y":5.22,"p":"TikTok"},{"x":4.31,"y":4.58,"p":"X (Twitter)"},{"x":7.59,"y":4.86,"p":"YouTube Shorts"},{"x":6.5,"y":6,"p":"X (Twitter)"},{"x":5.83,"y":4.43,"p":"Instagram"},{"x":8.33,"y":6.74,"p":"YouTube Shorts"},{"x":6.03,"y":4.17,"p":"Reddit"},{"x":5.61,"y":4.84,"p":"Facebook"},{"x":9.23,"y":6.19,"p":"TikTok"},{"x":7.57,"y":5.78,"p":"TikTok"},{"x":4.01,"y":4.47,"p":"Facebook"},{"x":3.83,"y":3.81,"p":"Facebook"},{"x":2.87,"y":4.22,"p":"Facebook"},{"x":6.67,"y":4.5,"p":"X (Twitter)"},{"x":6.76,"y":6.28,"p":"Instagram"},{"x":6.71,"y":5.47,"p":"Instagram"},{"x":4.42,"y":4.15,"p":"Snapchat"},{"x":5.3,"y":4.59,"p":"Facebook"},{"x":4.59,"y":5.01,"p":"Snapchat"},{"x":5.92,"y":5.65,"p":"Facebook"},{"x":6.75,"y":4.49,"p":"Snapchat"},{"x":7.32,"y":5.48,"p":"TikTok"},{"x":3.88,"y":5.29,"p":"Reddit"},{"x":7.62,"y":4.87,"p":"TikTok"},{"x":3.47,"y":4.58,"p":"Facebook"},{"x":4.08,"y":5.08,"p":"Reddit"},{"x":4.97,"y":4.48,"p":"Snapchat"},{"x":6.57,"y":5.13,"p":"YouTube Shorts"},{"x":4.5,"y":4.13,"p":"Instagram"},{"x":7.57,"y":5.83,"p":"YouTube Shorts"},{"x":9.02,"y":6.12,"p":"YouTube Shorts"},{"x":8.24,"y":5.36,"p":"Instagram"},{"x":5.68,"y":5.45,"p":"Instagram"},{"x":4.49,"y":4.46,"p":"Facebook"},{"x":7.37,"y":4.45,"p":"Instagram"},{"x":6.17,"y":4.52,"p":"TikTok"},{"x":8.1,"y":6.27,"p":"TikTok"},{"x":6.41,"y":5.46,"p":"YouTube Shorts"},{"x":5.2,"y":4.9,"p":"X (Twitter)"},{"x":7.71,"y":5.21,"p":"TikTok"},{"x":6.18,"y":5.28,"p":"TikTok"},{"x":6.04,"y":5.19,"p":"Reddit"},{"x":9.93,"y":5.68,"p":"TikTok"},{"x":4.62,"y":5.25,"p":"Reddit"},{"x":5.22,"y":4.49,"p":"Facebook"},{"x":9.56,"y":6.43,"p":"Instagram"},{"x":3.93,"y":3.95,"p":"Facebook"},{"x":2.75,"y":3.29,"p":"Snapchat"},{"x":6.11,"y":5.26,"p":"Instagram"},{"x":7.24,"y":4.89,"p":"Instagram"},{"x":3.62,"y":4.14,"p":"X (Twitter)"},{"x":7.81,"y":6.41,"p":"TikTok"},{"x":8.01,"y":4.65,"p":"YouTube Shorts"},{"x":6.77,"y":6.25,"p":"TikTok"},{"x":7.8,"y":5.44,"p":"Instagram"},{"x":4.19,"y":4.81,"p":"Instagram"},{"x":7.63,"y":5.94,"p":"YouTube Shorts"},{"x":5.89,"y":4.27,"p":"Reddit"},{"x":5.43,"y":4.68,"p":"Facebook"},{"x":6.98,"y":4.83,"p":"TikTok"},{"x":8.17,"y":6.16,"p":"Instagram"},{"x":4.7,"y":4.96,"p":"Facebook"},{"x":4.36,"y":4.4,"p":"Facebook"},{"x":5.43,"y":4.6,"p":"Instagram"},{"x":8.16,"y":6.51,"p":"YouTube Shorts"},{"x":5.27,"y":4.92,"p":"Facebook"},{"x":2.93,"y":4.77,"p":"Facebook"},{"x":7.77,"y":5.27,"p":"Instagram"},{"x":6.29,"y":4.65,"p":"Instagram"},{"x":8.31,"y":5.76,"p":"Instagram"},{"x":7.76,"y":5.43,"p":"YouTube Shorts"},{"x":7.75,"y":5.29,"p":"Instagram"},{"x":6.29,"y":5.02,"p":"YouTube Shorts"},{"x":7.82,"y":6.43,"p":"YouTube Shorts"},{"x":9.38,"y":6.45,"p":"TikTok"},{"x":8.44,"y":5.33,"p":"TikTok"},{"x":2.29,"y":3.43,"p":"Reddit"},{"x":6.52,"y":5.28,"p":"Instagram"},{"x":7.23,"y":5.1,"p":"TikTok"},{"x":5.7,"y":4.89,"p":"X (Twitter)"},{"x":5.86,"y":4.86,"p":"Instagram"},{"x":9.36,"y":5.59,"p":"TikTok"},{"x":7.34,"y":4.91,"p":"Instagram"},{"x":8.2,"y":5.95,"p":"TikTok"},{"x":7.14,"y":6.05,"p":"Instagram"},{"x":5.06,"y":4.24,"p":"Snapchat"},{"x":5.99,"y":4.48,"p":"Snapchat"},{"x":6.25,"y":5.56,"p":"Instagram"},{"x":8.01,"y":5.24,"p":"TikTok"},{"x":5.11,"y":4.77,"p":"Snapchat"},{"x":8.29,"y":5.66,"p":"TikTok"},{"x":5.78,"y":3.59,"p":"Instagram"},{"x":6.06,"y":4.7,"p":"YouTube Shorts"},{"x":6.61,"y":6.52,"p":"Instagram"},{"x":4.3,"y":5.21,"p":"Reddit"},{"x":5.68,"y":4.98,"p":"YouTube Shorts"},{"x":8.34,"y":5.47,"p":"TikTok"},{"x":5.86,"y":5.61,"p":"X (Twitter)"},{"x":6.9,"y":3.64,"p":"Instagram"},{"x":7.42,"y":5.68,"p":"TikTok"},{"x":3.57,"y":4.92,"p":"Facebook"},{"x":3.83,"y":4.95,"p":"X (Twitter)"}],"35-49":[{"x":5.26,"y":3.63,"p":"Reddit"},{"x":5.11,"y":5.26,"p":"X (Twitter)"},{"x":8.98,"y":4.49,"p":"TikTok"},{"x":8.48,"y":5.72,"p":"Instagram"},{"x":7.67,"y":3.51,"p":"TikTok"},{"x":3.68,"y":3.81,"p":"Snapchat"},{"x":6.24,"y":3.73,"p":"Instagram"},{"x":4.91,"y":4.1,"p":"X (Twitter)"},{"x":5.41,"y":4.88,"p":"TikTok"},{"x":4.69,"y":3.33,"p":"X (Twitter)"},{"x":3.29,"y":3.05,"p":"Facebook"},{"x":4.17,"y":2.83,"p":"Facebook"},{"x":4.24,"y":4.63,"p":"Facebook"},{"x":7.5,"y":4.51,"p":"Instagram"},{"x":4.56,"y":3.57,"p":"Reddit"},{"x":5.81,"y":4.87,"p":"Instagram"},{"x":4.87,"y":4.64,"p":"Facebook"},{"x":4.76,"y":4.43,"p":"Facebook"},{"x":5.15,"y":5.16,"p":"YouTube Shorts"},{"x":2.1,"y":2.89,"p":"Reddit"},{"x":3.41,"y":4.45,"p":"X (Twitter)"},{"x":6.32,"y":5.33,"p":"TikTok"},{"x":7.39,"y":4.47,"p":"Instagram"},{"x":4.68,"y":4.67,"p":"Reddit"},{"x":4.62,"y":3.87,"p":"X (Twitter)"},{"x":3.67,"y":5.22,"p":"Facebook"},{"x":3.73,"y":3.76,"p":"Instagram"},{"x":8,"y":5.14,"p":"Instagram"},{"x":3.06,"y":3.52,"p":"Facebook"},{"x":2.03,"y":3.28,"p":"Facebook"},{"x":4.12,"y":4.74,"p":"Facebook"},{"x":5.51,"y":5.1,"p":"Facebook"},{"x":2.54,"y":3.49,"p":"Facebook"},{"x":5.01,"y":4.65,"p":"X (Twitter)"},{"x":3.38,"y":3.44,"p":"Facebook"},{"x":6.39,"y":4.15,"p":"YouTube Shorts"},{"x":3.97,"y":4.64,"p":"Facebook"},{"x":6.98,"y":3.73,"p":"Snapchat"},{"x":4.35,"y":3.73,"p":"Facebook"},{"x":2.86,"y":3.42,"p":"Facebook"},{"x":5.51,"y":4.68,"p":"X (Twitter)"},{"x":4.72,"y":3.92,"p":"Facebook"},{"x":5.6,"y":4.54,"p":"Facebook"},{"x":3.8,"y":2.84,"p":"Reddit"},{"x":3.33,"y":3.41,"p":"Reddit"},{"x":3.67,"y":3.6,"p":"Instagram"},{"x":4.52,"y":5.09,"p":"Facebook"},{"x":4.25,"y":4.43,"p":"Facebook"},{"x":6.58,"y":4.72,"p":"Instagram"},{"x":6.84,"y":4.72,"p":"Reddit"},{"x":5.81,"y":3.55,"p":"Instagram"},{"x":5.48,"y":5.23,"p":"Instagram"},{"x":7.64,"y":4.5,"p":"Snapchat"},{"x":3.79,"y":4.07,"p":"Reddit"},{"x":4.59,"y":4.7,"p":"X (Twitter)"},{"x":4.83,"y":4.73,"p":"X (Twitter)"},{"x":5.37,"y":5.62,"p":"Reddit"},{"x":5.38,"y":3.66,"p":"Facebook"},{"x":5.29,"y":4.63,"p":"Instagram"},{"x":3.35,"y":3.84,"p":"X (Twitter)"},{"x":3.7,"y":5.35,"p":"Facebook"},{"x":3.09,"y":4.01,"p":"Facebook"},{"x":7.72,"y":3.64,"p":"YouTube Shorts"},{"x":5.35,"y":5.66,"p":"Facebook"},{"x":7.27,"y":5.8,"p":"YouTube Shorts"},{"x":5.02,"y":5.11,"p":"TikTok"},{"x":7.12,"y":5.79,"p":"TikTok"},{"x":4.76,"y":4.39,"p":"YouTube Shorts"},{"x":6.6,"y":4.86,"p":"YouTube Shorts"},{"x":5.98,"y":4.71,"p":"X (Twitter)"},{"x":3.34,"y":4.37,"p":"Snapchat"},{"x":3.59,"y":4.14,"p":"X (Twitter)"},{"x":5.38,"y":4.43,"p":"TikTok"},{"x":2.48,"y":3.76,"p":"Facebook"},{"x":4.26,"y":4.44,"p":"X (Twitter)"},{"x":3.16,"y":4.47,"p":"Reddit"},{"x":4.07,"y":4.51,"p":"Facebook"},{"x":5.32,"y":4.49,"p":"Facebook"},{"x":6.64,"y":4.25,"p":"Instagram"},{"x":3.39,"y":5.37,"p":"Facebook"},{"x":5.24,"y":4.13,"p":"Instagram"},{"x":7.59,"y":5.56,"p":"TikTok"},{"x":1.78,"y":5.03,"p":"Facebook"},{"x":6.95,"y":3.05,"p":"Instagram"},{"x":4.69,"y":4.46,"p":"Instagram"},{"x":6.55,"y":4.83,"p":"Instagram"},{"x":6.86,"y":4.92,"p":"Instagram"},{"x":2.32,"y":3.79,"p":"Facebook"},{"x":7.06,"y":4.89,"p":"Facebook"},{"x":4.87,"y":4.03,"p":"YouTube Shorts"},{"x":5.29,"y":4.56,"p":"Snapchat"},{"x":5.63,"y":4.14,"p":"Facebook"},{"x":5.84,"y":4.82,"p":"Facebook"},{"x":5.7,"y":3.97,"p":"Instagram"},{"x":5.52,"y":4.37,"p":"TikTok"},{"x":3.42,"y":3.43,"p":"Facebook"},{"x":3.29,"y":3.5,"p":"Facebook"},{"x":2.44,"y":3.01,"p":"Reddit"},{"x":6.26,"y":5.03,"p":"YouTube Shorts"},{"x":3.92,"y":3.11,"p":"Snapchat"},{"x":5.01,"y":3.12,"p":"X (Twitter)"},{"x":2.98,"y":3.89,"p":"Facebook"},{"x":6.89,"y":4.76,"p":"Instagram"},{"x":4.59,"y":5.24,"p":"Reddit"},{"x":7.25,"y":5.53,"p":"TikTok"},{"x":4.58,"y":5,"p":"Reddit"},{"x":5.71,"y":4.91,"p":"Instagram"},{"x":7.05,"y":3.56,"p":"Instagram"},{"x":3.99,"y":3.95,"p":"Facebook"},{"x":7.14,"y":4.5,"p":"YouTube Shorts"},{"x":2.53,"y":3.91,"p":"Facebook"},{"x":5.58,"y":4.63,"p":"TikTok"},{"x":8.65,"y":4.65,"p":"Instagram"},{"x":4.27,"y":4.61,"p":"Snapchat"},{"x":4.38,"y":3.45,"p":"Snapchat"},{"x":6.82,"y":4.07,"p":"TikTok"},{"x":4.07,"y":3.87,"p":"Facebook"},{"x":9.46,"y":4.22,"p":"TikTok"},{"x":7,"y":3.84,"p":"TikTok"},{"x":7.72,"y":3.96,"p":"Instagram"}],"50+":[{"x":4.48,"y":3.57,"p":"Snapchat"},{"x":6.79,"y":4.39,"p":"TikTok"},{"x":3.02,"y":3.84,"p":"Facebook"},{"x":3.15,"y":4.74,"p":"Facebook"},{"x":3.96,"y":3.7,"p":"Instagram"},{"x":5.24,"y":4.27,"p":"YouTube Shorts"},{"x":5.69,"y":4.43,"p":"Facebook"},{"x":2.19,"y":3.21,"p":"X (Twitter)"},{"x":3.44,"y":3.14,"p":"YouTube Shorts"},{"x":5.88,"y":3.54,"p":"YouTube Shorts"},{"x":4.25,"y":3.59,"p":"YouTube Shorts"},{"x":4.89,"y":3.69,"p":"YouTube Shorts"},{"x":2.21,"y":3.53,"p":"Facebook"},{"x":3.47,"y":4.76,"p":"Facebook"},{"x":3.92,"y":3.92,"p":"Facebook"},{"x":4.74,"y":5.25,"p":"Facebook"},{"x":7.15,"y":4.01,"p":"YouTube Shorts"},{"x":1.85,"y":4.13,"p":"Facebook"},{"x":2.57,"y":4.88,"p":"Facebook"},{"x":5.92,"y":4.45,"p":"X (Twitter)"},{"x":5.59,"y":4.6,"p":"YouTube Shorts"},{"x":5.1,"y":2.73,"p":"Instagram"},{"x":1.36,"y":2.4,"p":"X (Twitter)"},{"x":3.81,"y":2.5,"p":"Facebook"},{"x":3.09,"y":4,"p":"Instagram"},{"x":7.53,"y":5.22,"p":"Instagram"},{"x":5.92,"y":3.88,"p":"YouTube Shorts"},{"x":4.46,"y":2.96,"p":"TikTok"},{"x":4.36,"y":2.53,"p":"YouTube Shorts"},{"x":4.49,"y":4.03,"p":"X (Twitter)"},{"x":3.82,"y":3.7,"p":"Facebook"},{"x":2.27,"y":3.01,"p":"Reddit"},{"x":3.7,"y":3.55,"p":"Instagram"},{"x":3.75,"y":4.25,"p":"Facebook"},{"x":5.46,"y":3.65,"p":"Facebook"},{"x":5.18,"y":3.23,"p":"Instagram"},{"x":2.28,"y":3.66,"p":"Facebook"},{"x":3.64,"y":4.67,"p":"X (Twitter)"},{"x":2.84,"y":4.56,"p":"Facebook"},{"x":3.73,"y":3.48,"p":"Facebook"},{"x":3.27,"y":3.74,"p":"Reddit"},{"x":3.85,"y":3.91,"p":"Facebook"},{"x":2.5,"y":2.82,"p":"Facebook"},{"x":3.81,"y":3.5,"p":"Reddit"},{"x":4.97,"y":3.7,"p":"YouTube Shorts"},{"x":4.01,"y":3.74,"p":"Snapchat"},{"x":3.37,"y":3.18,"p":"Facebook"},{"x":3.33,"y":4.09,"p":"Facebook"},{"x":6.37,"y":3.74,"p":"Instagram"},{"x":4.48,"y":3.96,"p":"Facebook"},{"x":6.58,"y":5.14,"p":"YouTube Shorts"},{"x":3.85,"y":3.78,"p":"YouTube Shorts"},{"x":5.73,"y":3.62,"p":"Instagram"},{"x":4.09,"y":5.06,"p":"Instagram"},{"x":2.6,"y":4.29,"p":"Facebook"},{"x":3.35,"y":4.02,"p":"YouTube Shorts"},{"x":6.28,"y":4.22,"p":"Instagram"},{"x":3.71,"y":3.59,"p":"Facebook"},{"x":3.72,"y":2.35,"p":"Facebook"},{"x":5.63,"y":3.93,"p":"TikTok"},{"x":6.51,"y":3.41,"p":"Instagram"},{"x":3.96,"y":3.18,"p":"YouTube Shorts"},{"x":4.8,"y":3.14,"p":"Instagram"},{"x":3.91,"y":4.05,"p":"Facebook"},{"x":4.28,"y":3.56,"p":"TikTok"},{"x":2.29,"y":3.11,"p":"Facebook"},{"x":5.7,"y":3.87,"p":"Facebook"},{"x":4.86,"y":3.48,"p":"Reddit"},{"x":5.22,"y":4.84,"p":"Instagram"},{"x":3.29,"y":2.79,"p":"Snapchat"},{"x":3.72,"y":4.53,"p":"Facebook"},{"x":4.67,"y":4.17,"p":"YouTube Shorts"},{"x":4.36,"y":4.3,"p":"YouTube Shorts"},{"x":2.28,"y":4.12,"p":"X (Twitter)"},{"x":4.78,"y":3.67,"p":"TikTok"},{"x":2.04,"y":4.13,"p":"Reddit"},{"x":4.34,"y":4.16,"p":"Instagram"},{"x":3.44,"y":5.13,"p":"Facebook"},{"x":3.91,"y":5.12,"p":"Facebook"},{"x":3,"y":4.43,"p":"Snapchat"},{"x":3.89,"y":4.09,"p":"Facebook"},{"x":6.01,"y":4.19,"p":"YouTube Shorts"},{"x":5.82,"y":4.32,"p":"Instagram"},{"x":4.74,"y":2.53,"p":"YouTube Shorts"},{"x":3.02,"y":4.51,"p":"X (Twitter)"},{"x":5.4,"y":3.29,"p":"YouTube Shorts"},{"x":4.21,"y":3.94,"p":"Facebook"},{"x":2.43,"y":2.9,"p":"Facebook"},{"x":3.09,"y":3.99,"p":"Reddit"},{"x":5.64,"y":4.01,"p":"YouTube Shorts"},{"x":4.71,"y":3.32,"p":"Instagram"},{"x":3.75,"y":3.43,"p":"Facebook"},{"x":4,"y":3.79,"p":"Facebook"},{"x":6.61,"y":2.79,"p":"TikTok"},{"x":3.68,"y":3.08,"p":"Facebook"},{"x":3.93,"y":3.85,"p":"Instagram"},{"x":2.28,"y":3.4,"p":"Reddit"},{"x":4.09,"y":3.07,"p":"Facebook"},{"x":4.46,"y":5.17,"p":"Instagram"},{"x":4.78,"y":3.31,"p":"Facebook"},{"x":2.53,"y":2.83,"p":"Facebook"},{"x":4.86,"y":4.01,"p":"X (Twitter)"},{"x":3.51,"y":3.34,"p":"Reddit"},{"x":3.12,"y":3.02,"p":"Facebook"},{"x":6.47,"y":2.96,"p":"YouTube Shorts"},{"x":2.82,"y":3,"p":"X (Twitter)"},{"x":2.22,"y":3.4,"p":"Facebook"},{"x":3.42,"y":3.38,"p":"Facebook"},{"x":4.63,"y":3.53,"p":"Facebook"},{"x":1.94,"y":5.09,"p":"Facebook"},{"x":6.15,"y":3.78,"p":"Instagram"},{"x":5.07,"y":4.71,"p":"Snapchat"},{"x":4.82,"y":4.36,"p":"Facebook"},{"x":3.76,"y":3.41,"p":"Facebook"},{"x":5.65,"y":3.22,"p":"YouTube Shorts"},{"x":3,"y":3.26,"p":"Facebook"},{"x":6.02,"y":2.72,"p":"Instagram"},{"x":2.68,"y":3.65,"p":"Facebook"},{"x":2.63,"y":4.82,"p":"Facebook"},{"x":2.96,"y":3.84,"p":"Facebook"}]},"trendline":{"slope":0.4497,"intercept":2.3502,"r":0.79,"r2":0.624,"x1":0.2,"y1":2.44,"x2":12.74,"y2":8.079,"n":3000}}},"late_night_by_platform_age":{"platforms":[{"platform":"TikTok","label":"TikTok","color":"#f43f5e"},{"platform":"YouTube_Shorts","label":"YouTube Shorts","color":"#fb923c"},{"platform":"Instagram","label":"Instagram","color":"#d946ef"},{"platform":"Snapchat","label":"Snapchat","color":"#facc15"},{"platform":"X_Twitter","label":"X (Twitter)","color":"#38bdf8"},{"platform":"Reddit","label":"Reddit","color":"#2dd4bf"},{"platform":"Facebook","label":"Facebook","color":"#818cf8"}],"age_groups":[{"age_group":"13-17","color":"#f43f5e"},{"age_group":"18-24","color":"#fb923c"},{"age_group":"25-34","color":"#facc15"},{"age_group":"35-49","color":"#38bdf8"},{"age_group":"50+","color":"#34d399"}],"values_by_age":{"13-17":[41.6,40.8,41.5,33.6,34.5,35.5,33.9],"18-24":[37.1,37.4,38.1,31.6,30.4,31,29.4],"25-34":[33.9,32.3,32.5,27.8,27.2,27.3,27.2],"35-49":[27.5,28.7,27,21.9,22.9,22.3,22.6],"50+":[20.7,22.9,23.3,17.6,19.2,19.5,19]}},"sleep_impact":{"by_age_group":[{"age_group":"13-17","color":"#f43f5e","n":436,"respondents":218,"avg_sessions":8.38,"avg_screen_min":296.9,"avg_late_night_pct":39.6,"avg_sleep_hours":6,"avg_mood_score":4.03,"avg_anxiety_score":6.66},{"age_group":"18-24","color":"#fb923c","n":826,"respondents":413,"avg_sessions":7.45,"avg_screen_min":261.6,"avg_late_night_pct":35.5,"avg_sleep_hours":6.33,"avg_mood_score":4.29,"avg_anxiety_score":5.93},{"age_group":"25-34","color":"#facc15","n":738,"respondents":369,"avg_sessions":6.17,"avg_screen_min":179.7,"avg_late_night_pct":30.5,"avg_sleep_hours":6.58,"avg_mood_score":4.7,"avg_anxiety_score":5.01},{"age_group":"35-49","color":"#38bdf8","n":580,"respondents":290,"avg_sessions":5,"avg_screen_min":123.7,"avg_late_night_pct":24.5,"avg_sleep_hours":6.86,"avg_mood_score":5.05,"avg_anxiety_score":4.3},{"age_group":"50+","color":"#34d399","n":420,"respondents":210,"avg_sessions":4.11,"avg_screen_min":81.2,"avg_late_night_pct":20.3,"avg_sleep_hours":7.04,"avg_mood_score":5.36,"avg_anxiety_score":3.79}],"late_night_bins":[{"bin":"<20%","n":399,"avg_sleep_hours":7.07,"avg_late_night_pct":15.8,"avg_mood_score":5.28},{"bin":"20–29%","n":1001,"avg_sleep_hours":6.76,"avg_late_night_pct":25.4,"avg_mood_score":4.95},{"bin":"30–39%","n":1114,"avg_sleep_hours":6.4,"avg_late_night_pct":34.6,"avg_mood_score":4.46},{"bin":"40–49%","n":449,"avg_sleep_hours":6.04,"avg_late_night_pct":43.6,"avg_mood_score":3.99},{"bin":"50%+","n":37,"avg_sleep_hours":5.78,"avg_late_night_pct":53.1,"avg_mood_score":3.67}],"late_night_scatter":{"points_by_age_group":{"13-17":[{"x":41.1,"y":6.64,"p":"Snapchat"},{"x":42.5,"y":6.13,"p":"Facebook"},{"x":38.4,"y":6.19,"p":"YouTube Shorts"},{"x":35.1,"y":7.09,"p":"YouTube Shorts"},{"x":44.2,"y":6.17,"p":"X (Twitter)"},{"x":42,"y":6.14,"p":"YouTube Shorts"},{"x":32.4,"y":5.6,"p":"TikTok"},{"x":35.1,"y":6.45,"p":"Snapchat"},{"x":38.5,"y":5.5,"p":"YouTube Shorts"},{"x":42.3,"y":4.83,"p":"TikTok"},{"x":22.3,"y":6.53,"p":"X (Twitter)"},{"x":31.1,"y":5.85,"p":"TikTok"},{"x":42.4,"y":6.62,"p":"Snapchat"},{"x":35.4,"y":6.46,"p":"YouTube Shorts"},{"x":33.4,"y":7.04,"p":"Snapchat"},{"x":35.1,"y":6.5,"p":"YouTube Shorts"},{"x":37.7,"y":6.57,"p":"YouTube Shorts"},{"x":45.7,"y":5.16,"p":"Instagram"},{"x":24.6,"y":7.16,"p":"Facebook"},{"x":35.6,"y":5.96,"p":"Snapchat"},{"x":42.5,"y":5.67,"p":"TikTok"},{"x":36.8,"y":5.9,"p":"YouTube Shorts"},{"x":40.2,"y":4.88,"p":"TikTok"},{"x":45,"y":5.26,"p":"Instagram"},{"x":50.8,"y":5.76,"p":"TikTok"},{"x":42.5,"y":5.09,"p":"Instagram"},{"x":39.5,"y":6.12,"p":"TikTok"},{"x":46.1,"y":5.97,"p":"YouTube Shorts"},{"x":29.4,"y":5.96,"p":"TikTok"},{"x":40.2,"y":5.95,"p":"Instagram"},{"x":41.5,"y":5.56,"p":"TikTok"},{"x":54.5,"y":5.53,"p":"Instagram"},{"x":46.7,"y":6.04,"p":"TikTok"},{"x":36.3,"y":5.9,"p":"Snapchat"},{"x":53.8,"y":6.3,"p":"Instagram"},{"x":25.2,"y":7.15,"p":"Snapchat"},{"x":41.8,"y":5.52,"p":"Instagram"},{"x":49.8,"y":5.61,"p":"TikTok"},{"x":46.6,"y":6.32,"p":"TikTok"},{"x":44.2,"y":6.49,"p":"TikTok"},{"x":42.6,"y":6.6,"p":"Instagram"},{"x":43.3,"y":6.43,"p":"TikTok"},{"x":48.6,"y":5.29,"p":"Instagram"},{"x":36.5,"y":6.03,"p":"TikTok"},{"x":42.6,"y":6,"p":"YouTube Shorts"},{"x":31.6,"y":5.67,"p":"TikTok"},{"x":39.1,"y":6.47,"p":"X (Twitter)"},{"x":44.1,"y":6.24,"p":"Instagram"},{"x":39.2,"y":5.86,"p":"TikTok"},{"x":47.8,"y":5.59,"p":"TikTok"},{"x":34.4,"y":5.91,"p":"YouTube Shorts"},{"x":40.4,"y":5.32,"p":"TikTok"},{"x":34.7,"y":6.86,"p":"Snapchat"},{"x":35.5,"y":6.84,"p":"Reddit"},{"x":44.4,"y":6.2,"p":"TikTok"},{"x":39.2,"y":5.13,"p":"TikTok"},{"x":39.6,"y":5.77,"p":"Snapchat"},{"x":36.1,"y":6.43,"p":"YouTube Shorts"},{"x":42.1,"y":5.34,"p":"Instagram"},{"x":28.9,"y":6.65,"p":"YouTube Shorts"},{"x":45.3,"y":5.85,"p":"Instagram"},{"x":31.2,"y":6.18,"p":"Instagram"},{"x":38.5,"y":5.55,"p":"TikTok"},{"x":17.2,"y":6.65,"p":"Snapchat"},{"x":42.3,"y":6.31,"p":"TikTok"},{"x":47.8,"y":6.21,"p":"TikTok"},{"x":41.7,"y":6,"p":"Facebook"},{"x":32.8,"y":6.68,"p":"Snapchat"},{"x":38.6,"y":5.58,"p":"TikTok"},{"x":25.2,"y":6.82,"p":"X (Twitter)"},{"x":51.4,"y":6.26,"p":"TikTok"},{"x":28.9,"y":6.33,"p":"TikTok"},{"x":45.4,"y":6.16,"p":"TikTok"},{"x":39.5,"y":5.38,"p":"TikTok"},{"x":30.9,"y":5.79,"p":"Snapchat"},{"x":46.1,"y":5.8,"p":"Instagram"},{"x":42.6,"y":6.07,"p":"Reddit"},{"x":47.8,"y":5.93,"p":"YouTube Shorts"},{"x":27.6,"y":5.84,"p":"Snapchat"},{"x":30.8,"y":5.81,"p":"Instagram"},{"x":35.2,"y":6.83,"p":"Snapchat"},{"x":39.9,"y":6.64,"p":"Instagram"},{"x":38.6,"y":6.45,"p":"Snapchat"},{"x":31.7,"y":5.68,"p":"TikTok"},{"x":42.2,"y":5.56,"p":"Instagram"},{"x":56.3,"y":5.4,"p":"YouTube Shorts"},{"x":28.8,"y":5.68,"p":"Snapchat"},{"x":32.9,"y":6.4,"p":"TikTok"},{"x":46,"y":5.91,"p":"Reddit"},{"x":40.2,"y":6.3,"p":"TikTok"},{"x":36.2,"y":6.37,"p":"TikTok"},{"x":40.4,"y":5.84,"p":"YouTube Shorts"},{"x":46.4,"y":5.91,"p":"TikTok"},{"x":33.1,"y":6.44,"p":"YouTube Shorts"},{"x":47.5,"y":5.45,"p":"YouTube Shorts"},{"x":40.4,"y":5.24,"p":"TikTok"},{"x":40.7,"y":6.09,"p":"Instagram"},{"x":35.8,"y":6.34,"p":"Instagram"},{"x":32.7,"y":5.93,"p":"X (Twitter)"},{"x":52.4,"y":5.27,"p":"YouTube Shorts"},{"x":32.6,"y":6.41,"p":"Facebook"},{"x":34.5,"y":5.59,"p":"Instagram"},{"x":38.9,"y":5.89,"p":"Instagram"},{"x":46.8,"y":5.51,"p":"TikTok"},{"x":51,"y":5,"p":"TikTok"},{"x":42.9,"y":6.02,"p":"Instagram"},{"x":26.3,"y":6.68,"p":"X (Twitter)"},{"x":34.2,"y":6.81,"p":"TikTok"},{"x":42.9,"y":6.39,"p":"Instagram"},{"x":37.2,"y":6.82,"p":"Instagram"},{"x":49.9,"y":6.22,"p":"Instagram"},{"x":41.2,"y":6.31,"p":"Facebook"},{"x":38.3,"y":5.43,"p":"TikTok"},{"x":55.4,"y":5.5,"p":"Instagram"},{"x":44.1,"y":6.11,"p":"Reddit"},{"x":37.7,"y":5.72,"p":"Instagram"},{"x":32.5,"y":7.03,"p":"Snapchat"},{"x":35.2,"y":5.81,"p":"TikTok"},{"x":35.8,"y":6.3,"p":"Snapchat"},{"x":31,"y":6.06,"p":"YouTube Shorts"}],"18-24":[{"x":43.5,"y":5.92,"p":"Instagram"},{"x":36,"y":6,"p":"YouTube Shorts"},{"x":34.4,"y":6.48,"p":"Instagram"},{"x":35.6,"y":6.53,"p":"Snapchat"},{"x":13.7,"y":6.94,"p":"Reddit"},{"x":39.5,"y":6.5,"p":"Instagram"},{"x":39.8,"y":6.47,"p":"Instagram"},{"x":32.2,"y":6.48,"p":"Snapchat"},{"x":24.5,"y":6.91,"p":"X (Twitter)"},{"x":35,"y":5.79,"p":"TikTok"},{"x":41,"y":6.26,"p":"Instagram"},{"x":32.9,"y":6.26,"p":"X (Twitter)"},{"x":42.8,"y":6.42,"p":"Instagram"},{"x":44.2,"y":5.85,"p":"Instagram"},{"x":36.5,"y":6.13,"p":"YouTube Shorts"},{"x":37.1,"y":5.21,"p":"Instagram"},{"x":42.6,"y":7.11,"p":"YouTube Shorts"},{"x":35.5,"y":5.38,"p":"Instagram"},{"x":45.2,"y":6,"p":"Instagram"},{"x":41.4,"y":6.5,"p":"YouTube Shorts"},{"x":48.1,"y":5.84,"p":"Instagram"},{"x":34.7,"y":6.54,"p":"Reddit"},{"x":35.3,"y":6.26,"p":"TikTok"},{"x":41,"y":5.85,"p":"Instagram"},{"x":43.3,"y":6.28,"p":"YouTube Shorts"},{"x":33.3,"y":5.96,"p":"Snapchat"},{"x":32.3,"y":6.72,"p":"Snapchat"},{"x":36.2,"y":6.76,"p":"YouTube Shorts"},{"x":33.1,"y":6.97,"p":"Instagram"},{"x":47.9,"y":6.52,"p":"Instagram"},{"x":35.1,"y":6.59,"p":"Instagram"},{"x":37,"y":6.09,"p":"TikTok"},{"x":23.4,"y":6.67,"p":"Snapchat"},{"x":32.4,"y":6.71,"p":"Reddit"},{"x":25.7,"y":6.72,"p":"YouTube Shorts"},{"x":32.9,"y":6.82,"p":"Instagram"},{"x":45.4,"y":5.51,"p":"Instagram"},{"x":40.2,"y":6.74,"p":"X (Twitter)"},{"x":44.4,"y":6.54,"p":"TikTok"},{"x":32.8,"y":5.48,"p":"TikTok"},{"x":45.4,"y":5.86,"p":"TikTok"},{"x":40.2,"y":6.74,"p":"Reddit"},{"x":39.1,"y":6.87,"p":"Instagram"},{"x":41.9,"y":6.5,"p":"TikTok"},{"x":36.6,"y":6.69,"p":"Reddit"},{"x":20.6,"y":6.97,"p":"X (Twitter)"},{"x":50.3,"y":6.64,"p":"TikTok"},{"x":33.4,"y":5.98,"p":"YouTube Shorts"},{"x":31.8,"y":6.29,"p":"Reddit"},{"x":41.8,"y":6.94,"p":"Snapchat"},{"x":33.6,"y":6.6,"p":"YouTube Shorts"},{"x":37.8,"y":5.94,"p":"TikTok"},{"x":21,"y":6.42,"p":"Snapchat"},{"x":33.9,"y":6.02,"p":"TikTok"},{"x":38.3,"y":5.87,"p":"Instagram"},{"x":50.6,"y":6.13,"p":"YouTube Shorts"},{"x":39.9,"y":5.81,"p":"YouTube Shorts"},{"x":42.5,"y":5.88,"p":"Snapchat"},{"x":38.9,"y":5.77,"p":"Instagram"},{"x":34.4,"y":6.35,"p":"Snapchat"},{"x":39.2,"y":6.85,"p":"YouTube Shorts"},{"x":37,"y":5.89,"p":"YouTube Shorts"},{"x":46.3,"y":6.13,"p":"TikTok"},{"x":37.2,"y":6.21,"p":"TikTok"},{"x":38.2,"y":6.19,"p":"Instagram"},{"x":37.3,"y":6.42,"p":"Instagram"},{"x":39.2,"y":5.76,"p":"YouTube Shorts"},{"x":41.1,"y":6.23,"p":"YouTube Shorts"},{"x":42.5,"y":6.24,"p":"TikTok"},{"x":40.4,"y":6.91,"p":"YouTube Shorts"},{"x":43.4,"y":6.44,"p":"Instagram"},{"x":55.4,"y":6.45,"p":"TikTok"},{"x":20.8,"y":7.26,"p":"Instagram"},{"x":30.3,"y":7.18,"p":"X (Twitter)"},{"x":30.5,"y":6.76,"p":"Snapchat"},{"x":31,"y":5.97,"p":"YouTube Shorts"},{"x":36.6,"y":5.59,"p":"YouTube Shorts"},{"x":41.4,"y":5.88,"p":"YouTube Shorts"},{"x":41.2,"y":6.64,"p":"YouTube Shorts"},{"x":44.8,"y":6.4,"p":"Facebook"},{"x":35.6,"y":6.39,"p":"YouTube Shorts"},{"x":42.9,"y":5.75,"p":"Instagram"},{"x":30.2,"y":6.58,"p":"Reddit"},{"x":29.8,"y":6.7,"p":"Reddit"},{"x":41,"y":6.04,"p":"Instagram"},{"x":26.3,"y":6.66,"p":"Reddit"},{"x":34,"y":7.14,"p":"YouTube Shorts"},{"x":37.8,"y":6.25,"p":"TikTok"},{"x":34.5,"y":6.05,"p":"Instagram"},{"x":33,"y":6.62,"p":"Instagram"},{"x":29.7,"y":5.81,"p":"TikTok"},{"x":26.9,"y":6.72,"p":"Snapchat"},{"x":36.6,"y":6.17,"p":"Instagram"},{"x":39.6,"y":6.02,"p":"Instagram"},{"x":55,"y":5.85,"p":"YouTube Shorts"},{"x":32.5,"y":5.82,"p":"Snapchat"},{"x":34.9,"y":6.02,"p":"YouTube Shorts"},{"x":37.4,"y":6.46,"p":"TikTok"},{"x":42.8,"y":5.97,"p":"TikTok"},{"x":33.8,"y":6.1,"p":"YouTube Shorts"},{"x":33.2,"y":6.43,"p":"Reddit"},{"x":34.8,"y":5.65,"p":"YouTube Shorts"},{"x":33.4,"y":6.68,"p":"Reddit"},{"x":37.2,"y":6.19,"p":"YouTube Shorts"},{"x":30,"y":5.46,"p":"YouTube Shorts"},{"x":40.1,"y":6.85,"p":"Instagram"},{"x":20.2,"y":6.23,"p":"X (Twitter)"},{"x":27,"y":7.07,"p":"Reddit"},{"x":39,"y":6.13,"p":"YouTube Shorts"},{"x":24.3,"y":6.56,"p":"X (Twitter)"},{"x":32.3,"y":5.5,"p":"TikTok"},{"x":35.6,"y":7.57,"p":"Snapchat"},{"x":34.1,"y":6.28,"p":"Instagram"},{"x":29,"y":6.38,"p":"Snapchat"},{"x":31.5,"y":6.74,"p":"YouTube Shorts"},{"x":35,"y":4.76,"p":"TikTok"},{"x":32.2,"y":6.91,"p":"Snapchat"},{"x":41.4,"y":6.48,"p":"TikTok"},{"x":36.4,"y":6.84,"p":"YouTube Shorts"},{"x":41.9,"y":6.33,"p":"YouTube Shorts"}],"25-34":[{"x":30.1,"y":6.25,"p":"Facebook"},{"x":28.2,"y":6.63,"p":"YouTube Shorts"},{"x":38.7,"y":6.61,"p":"TikTok"},{"x":31.9,"y":5.76,"p":"YouTube Shorts"},{"x":21.3,"y":6.28,"p":"Facebook"},{"x":26.9,"y":6.72,"p":"X (Twitter)"},{"x":21.6,"y":6.57,"p":"Facebook"},{"x":26.3,"y":6.79,"p":"YouTube Shorts"},{"x":19.1,"y":6.83,"p":"Reddit"},{"x":33.2,"y":7.12,"p":"TikTok"},{"x":32.1,"y":6.43,"p":"X (Twitter)"},{"x":38.6,"y":6.56,"p":"Reddit"},{"x":44.9,"y":5.86,"p":"TikTok"},{"x":25.1,"y":6.6,"p":"Facebook"},{"x":26.9,"y":6.59,"p":"TikTok"},{"x":42.8,"y":6.75,"p":"Instagram"},{"x":31.8,"y":6.47,"p":"TikTok"},{"x":30.5,"y":7.2,"p":"X (Twitter)"},{"x":30,"y":6.52,"p":"TikTok"},{"x":34.8,"y":6.36,"p":"X (Twitter)"},{"x":26.6,"y":6.46,"p":"YouTube Shorts"},{"x":30.1,"y":7.13,"p":"X (Twitter)"},{"x":35.6,"y":6.07,"p":"Instagram"},{"x":26.4,"y":6.46,"p":"YouTube Shorts"},{"x":17.8,"y":6.26,"p":"Reddit"},{"x":32,"y":6.59,"p":"Facebook"},{"x":39.2,"y":6.05,"p":"TikTok"},{"x":40.2,"y":6.44,"p":"TikTok"},{"x":21.3,"y":6.85,"p":"Facebook"},{"x":31.8,"y":6.9,"p":"Facebook"},{"x":34.8,"y":6.69,"p":"Facebook"},{"x":29.3,"y":6.81,"p":"X (Twitter)"},{"x":45.3,"y":6.3,"p":"Instagram"},{"x":29.7,"y":6.36,"p":"Instagram"},{"x":21.4,"y":7.06,"p":"Snapchat"},{"x":24.4,"y":7.1,"p":"Facebook"},{"x":29.8,"y":6.73,"p":"Snapchat"},{"x":27,"y":6.78,"p":"Facebook"},{"x":35.3,"y":6.89,"p":"Snapchat"},{"x":29,"y":6.74,"p":"TikTok"},{"x":26.7,"y":6.49,"p":"Reddit"},{"x":29,"y":5.84,"p":"TikTok"},{"x":23,"y":5.85,"p":"Facebook"},{"x":28.5,"y":7.55,"p":"Reddit"},{"x":19,"y":7.22,"p":"Snapchat"},{"x":27.8,"y":6.9,"p":"YouTube Shorts"},{"x":36.4,"y":6.9,"p":"Instagram"},{"x":34.9,"y":6.19,"p":"YouTube Shorts"},{"x":44,"y":6.17,"p":"YouTube Shorts"},{"x":30.4,"y":7.17,"p":"Instagram"},{"x":36.6,"y":6.63,"p":"Instagram"},{"x":35.1,"y":7.33,"p":"Facebook"},{"x":33.7,"y":6.33,"p":"Instagram"},{"x":32.5,"y":6.82,"p":"TikTok"},{"x":38.7,"y":6.04,"p":"TikTok"},{"x":31.9,"y":6.71,"p":"YouTube Shorts"},{"x":23.9,"y":6.9,"p":"X (Twitter)"},{"x":35.8,"y":6.76,"p":"TikTok"},{"x":33.1,"y":7.14,"p":"TikTok"},{"x":28.4,"y":5.96,"p":"Reddit"},{"x":18.6,"y":6.64,"p":"TikTok"},{"x":23.4,"y":6.46,"p":"Reddit"},{"x":24.1,"y":6.82,"p":"Facebook"},{"x":30.4,"y":6.49,"p":"Instagram"},{"x":28,"y":6.02,"p":"Facebook"},{"x":27.5,"y":7.65,"p":"Snapchat"},{"x":33.3,"y":6.33,"p":"Instagram"},{"x":41,"y":6.5,"p":"Instagram"},{"x":18.2,"y":7.63,"p":"X (Twitter)"},{"x":36.8,"y":5.75,"p":"TikTok"},{"x":34.8,"y":6.32,"p":"YouTube Shorts"},{"x":23.9,"y":6.62,"p":"TikTok"},{"x":29.4,"y":6.82,"p":"Instagram"},{"x":36.3,"y":7.54,"p":"Instagram"},{"x":36,"y":6.49,"p":"YouTube Shorts"},{"x":31.8,"y":6.65,"p":"Reddit"},{"x":38,"y":6.41,"p":"Facebook"},{"x":27,"y":7.1,"p":"TikTok"},{"x":26.9,"y":6.04,"p":"Instagram"},{"x":29.4,"y":6.5,"p":"Facebook"},{"x":27.8,"y":6.52,"p":"Facebook"},{"x":24.2,"y":6.82,"p":"Instagram"},{"x":28.3,"y":6.62,"p":"YouTube Shorts"},{"x":22.9,"y":6.98,"p":"Facebook"},{"x":32.4,"y":7,"p":"Facebook"},{"x":47,"y":5.92,"p":"Instagram"},{"x":28.5,"y":6.78,"p":"Instagram"},{"x":26.4,"y":5.9,"p":"Instagram"},{"x":23.6,"y":6.62,"p":"YouTube Shorts"},{"x":36.2,"y":6.4,"p":"Instagram"},{"x":22.6,"y":7.34,"p":"YouTube Shorts"},{"x":30.9,"y":6.25,"p":"YouTube Shorts"},{"x":39.1,"y":5.79,"p":"TikTok"},{"x":33.7,"y":6.5,"p":"TikTok"},{"x":13.3,"y":6.8,"p":"Reddit"},{"x":32.5,"y":6.03,"p":"Instagram"},{"x":34,"y":6.91,"p":"TikTok"},{"x":30.9,"y":6.62,"p":"X (Twitter)"},{"x":35.4,"y":6.47,"p":"Instagram"},{"x":43,"y":6.73,"p":"TikTok"},{"x":29.9,"y":6.28,"p":"Instagram"},{"x":26,"y":6.78,"p":"TikTok"},{"x":39.4,"y":6.23,"p":"Instagram"},{"x":22.9,"y":6.98,"p":"Snapchat"},{"x":32.6,"y":6.56,"p":"Snapchat"},{"x":35.7,"y":6.79,"p":"Instagram"},{"x":43.2,"y":6.9,"p":"TikTok"},{"x":29,"y":6.32,"p":"Snapchat"},{"x":33.5,"y":6.39,"p":"TikTok"},{"x":40.8,"y":6.36,"p":"Instagram"},{"x":32.9,"y":6.63,"p":"YouTube Shorts"},{"x":47.3,"y":7.05,"p":"Instagram"},{"x":34.2,"y":6.95,"p":"Reddit"},{"x":37.9,"y":5.79,"p":"YouTube Shorts"},{"x":30.3,"y":6.89,"p":"TikTok"},{"x":22.1,"y":6.96,"p":"X (Twitter)"},{"x":24.7,"y":7.6,"p":"Instagram"},{"x":41.2,"y":6.36,"p":"TikTok"},{"x":29.6,"y":7.11,"p":"Facebook"},{"x":26.9,"y":6.98,"p":"X (Twitter)"}],"35-49":[{"x":23.3,"y":7.4,"p":"Reddit"},{"x":15.3,"y":6.67,"p":"X (Twitter)"},{"x":30.7,"y":7.2,"p":"TikTok"},{"x":34.4,"y":7.43,"p":"Instagram"},{"x":26.2,"y":7.29,"p":"TikTok"},{"x":37.5,"y":7.13,"p":"Snapchat"},{"x":25,"y":6.76,"p":"Instagram"},{"x":20,"y":7.13,"p":"X (Twitter)"},{"x":19.4,"y":7.25,"p":"TikTok"},{"x":26.8,"y":7.16,"p":"X (Twitter)"},{"x":20.4,"y":7.15,"p":"Facebook"},{"x":19.5,"y":7.51,"p":"Facebook"},{"x":29.6,"y":7.08,"p":"Facebook"},{"x":27.1,"y":7.22,"p":"Instagram"},{"x":13.6,"y":7.32,"p":"Reddit"},{"x":37.8,"y":6.14,"p":"Instagram"},{"x":30.4,"y":6.76,"p":"Facebook"},{"x":12.9,"y":6.54,"p":"Facebook"},{"x":39.7,"y":5.82,"p":"YouTube Shorts"},{"x":15.6,"y":7.01,"p":"Reddit"},{"x":20.8,"y":6.16,"p":"X (Twitter)"},{"x":28.7,"y":6.67,"p":"TikTok"},{"x":32.8,"y":6.4,"p":"Instagram"},{"x":21.1,"y":6.96,"p":"Reddit"},{"x":29,"y":7.55,"p":"X (Twitter)"},{"x":27.9,"y":6.89,"p":"Facebook"},{"x":18.2,"y":6.72,"p":"Instagram"},{"x":23.6,"y":6.72,"p":"Instagram"},{"x":19.3,"y":6.55,"p":"Facebook"},{"x":18.3,"y":6.8,"p":"Facebook"},{"x":33.3,"y":6.11,"p":"Facebook"},{"x":31.5,"y":7.16,"p":"Facebook"},{"x":22.3,"y":7.51,"p":"Facebook"},{"x":23,"y":7.32,"p":"X (Twitter)"},{"x":15.4,"y":7.15,"p":"Facebook"},{"x":12.6,"y":7.32,"p":"YouTube Shorts"},{"x":28,"y":7.04,"p":"Facebook"},{"x":24,"y":6.41,"p":"Snapchat"},{"x":13,"y":7.28,"p":"Facebook"},{"x":22.7,"y":6.89,"p":"Facebook"},{"x":23.3,"y":7.42,"p":"X (Twitter)"},{"x":21.2,"y":6.38,"p":"Facebook"},{"x":11.8,"y":6.26,"p":"Facebook"},{"x":27.3,"y":6.46,"p":"Reddit"},{"x":25.1,"y":6.68,"p":"Reddit"},{"x":22.8,"y":7.62,"p":"Instagram"},{"x":26.2,"y":6.49,"p":"Facebook"},{"x":21.6,"y":6.91,"p":"Facebook"},{"x":22,"y":5.98,"p":"Instagram"},{"x":24.7,"y":6.44,"p":"Reddit"},{"x":28.2,"y":7.29,"p":"Instagram"},{"x":28.5,"y":6.96,"p":"Instagram"},{"x":16.8,"y":6.48,"p":"Snapchat"},{"x":33.9,"y":7.18,"p":"Reddit"},{"x":30.3,"y":6.4,"p":"X (Twitter)"},{"x":8.9,"y":6.65,"p":"X (Twitter)"},{"x":33.4,"y":6.42,"p":"Reddit"},{"x":24.4,"y":6.63,"p":"Facebook"},{"x":30.5,"y":6.7,"p":"Instagram"},{"x":21.8,"y":6.51,"p":"X (Twitter)"},{"x":35.4,"y":6.92,"p":"Facebook"},{"x":12.7,"y":7.33,"p":"Facebook"},{"x":25.2,"y":7.14,"p":"YouTube Shorts"},{"x":28.6,"y":7,"p":"Facebook"},{"x":20.4,"y":6.85,"p":"YouTube Shorts"},{"x":35.8,"y":7.07,"p":"TikTok"},{"x":35.6,"y":6.24,"p":"TikTok"},{"x":25.5,"y":6.34,"p":"YouTube Shorts"},{"x":32.8,"y":6.72,"p":"YouTube Shorts"},{"x":21.3,"y":6.75,"p":"X (Twitter)"},{"x":17.3,"y":7.25,"p":"Snapchat"},{"x":22.3,"y":6.77,"p":"X (Twitter)"},{"x":31.1,"y":6.93,"p":"TikTok"},{"x":17.1,"y":7.09,"p":"Facebook"},{"x":22.8,"y":6.75,"p":"X (Twitter)"},{"x":15.4,"y":7.29,"p":"Reddit"},{"x":11.6,"y":7.38,"p":"Facebook"},{"x":23,"y":6.58,"p":"Facebook"},{"x":30,"y":6.69,"p":"Instagram"},{"x":24,"y":6.93,"p":"Facebook"},{"x":27.5,"y":7.59,"p":"Instagram"},{"x":36.1,"y":6.14,"p":"TikTok"},{"x":18.3,"y":7.33,"p":"Facebook"},{"x":14.9,"y":7.21,"p":"Instagram"},{"x":32.6,"y":6.55,"p":"Instagram"},{"x":27.9,"y":6.74,"p":"Instagram"},{"x":27.5,"y":6.64,"p":"Instagram"},{"x":29.5,"y":6.73,"p":"Facebook"},{"x":17.2,"y":6.72,"p":"Facebook"},{"x":24.1,"y":6.91,"p":"YouTube Shorts"},{"x":19.1,"y":6.96,"p":"Snapchat"},{"x":19.8,"y":6.98,"p":"Facebook"},{"x":23.2,"y":7.46,"p":"Facebook"},{"x":17.6,"y":6.14,"p":"Instagram"},{"x":24.4,"y":6.38,"p":"TikTok"},{"x":24.1,"y":7.36,"p":"Facebook"},{"x":32.1,"y":6.88,"p":"Facebook"},{"x":27.2,"y":6.91,"p":"Reddit"},{"x":29.3,"y":6.85,"p":"YouTube Shorts"},{"x":22.3,"y":7.15,"p":"Snapchat"},{"x":22.9,"y":7.33,"p":"X (Twitter)"},{"x":16.5,"y":6.73,"p":"Facebook"},{"x":34.2,"y":6.47,"p":"Instagram"},{"x":20.2,"y":6.68,"p":"Reddit"},{"x":31.7,"y":6.12,"p":"TikTok"},{"x":24.7,"y":6.97,"p":"Reddit"},{"x":28.5,"y":6.73,"p":"Instagram"},{"x":23.1,"y":6.27,"p":"Instagram"},{"x":22.8,"y":7.1,"p":"Facebook"},{"x":39,"y":6.34,"p":"YouTube Shorts"},{"x":31.8,"y":6.52,"p":"Facebook"},{"x":14.7,"y":6.93,"p":"TikTok"},{"x":33.8,"y":6.17,"p":"Instagram"},{"x":25.2,"y":6.58,"p":"Snapchat"},{"x":16.5,"y":7.13,"p":"Snapchat"},{"x":13.3,"y":7.36,"p":"TikTok"},{"x":15.5,"y":7.18,"p":"Facebook"},{"x":28.1,"y":6.93,"p":"TikTok"},{"x":28.5,"y":6.72,"p":"TikTok"},{"x":22.7,"y":6.99,"p":"Instagram"}],"50+":[{"x":14.6,"y":7.23,"p":"Snapchat"},{"x":20.9,"y":6.74,"p":"TikTok"},{"x":17.2,"y":7.06,"p":"Facebook"},{"x":29.1,"y":7.33,"p":"Facebook"},{"x":26.5,"y":6.89,"p":"Instagram"},{"x":21.4,"y":7.17,"p":"YouTube Shorts"},{"x":21.4,"y":6.73,"p":"Facebook"},{"x":19.2,"y":7.55,"p":"X (Twitter)"},{"x":19.6,"y":6.81,"p":"YouTube Shorts"},{"x":24.7,"y":6.59,"p":"YouTube Shorts"},{"x":19,"y":6.56,"p":"YouTube Shorts"},{"x":21.4,"y":6.57,"p":"YouTube Shorts"},{"x":24,"y":7.16,"p":"Facebook"},{"x":30,"y":7.27,"p":"Facebook"},{"x":16.4,"y":7.97,"p":"Facebook"},{"x":20.1,"y":7.17,"p":"Facebook"},{"x":23.8,"y":7.46,"p":"YouTube Shorts"},{"x":27.8,"y":7.6,"p":"Facebook"},{"x":22.2,"y":6.82,"p":"Facebook"},{"x":15.2,"y":7.27,"p":"X (Twitter)"},{"x":18.2,"y":6.33,"p":"YouTube Shorts"},{"x":24.5,"y":6.52,"p":"Instagram"},{"x":11.9,"y":7.36,"p":"X (Twitter)"},{"x":15.6,"y":7.24,"p":"Facebook"},{"x":29.1,"y":6.89,"p":"Instagram"},{"x":28.3,"y":6.25,"p":"Instagram"},{"x":18.5,"y":6.58,"p":"YouTube Shorts"},{"x":21.3,"y":7.11,"p":"TikTok"},{"x":32.6,"y":6.94,"p":"YouTube Shorts"},{"x":24.1,"y":6,"p":"X (Twitter)"},{"x":17.8,"y":7.57,"p":"Facebook"},{"x":19,"y":7.32,"p":"Reddit"},{"x":30.7,"y":6.21,"p":"Instagram"},{"x":11.6,"y":6.33,"p":"Facebook"},{"x":22,"y":7.14,"p":"Facebook"},{"x":24.4,"y":6.85,"p":"Instagram"},{"x":22.4,"y":6.67,"p":"Facebook"},{"x":13.8,"y":7.51,"p":"X (Twitter)"},{"x":27.4,"y":7.78,"p":"Facebook"},{"x":13.4,"y":7.74,"p":"Facebook"},{"x":26.2,"y":6.57,"p":"Reddit"},{"x":24.8,"y":6.08,"p":"Facebook"},{"x":5.4,"y":7.32,"p":"Facebook"},{"x":11.9,"y":7.06,"p":"Reddit"},{"x":20.7,"y":7.28,"p":"YouTube Shorts"},{"x":24.8,"y":7.53,"p":"Snapchat"},{"x":18.5,"y":6.83,"p":"Facebook"},{"x":13.1,"y":6.87,"p":"Facebook"},{"x":34.1,"y":6.69,"p":"Instagram"},{"x":25.8,"y":6.84,"p":"Facebook"},{"x":23.3,"y":7.37,"p":"YouTube Shorts"},{"x":31,"y":6.96,"p":"YouTube Shorts"},{"x":23.5,"y":6.6,"p":"Instagram"},{"x":24.5,"y":6.99,"p":"Instagram"},{"x":24.5,"y":7.93,"p":"Facebook"},{"x":11.2,"y":6.93,"p":"YouTube Shorts"},{"x":22.3,"y":6.6,"p":"Instagram"},{"x":13.7,"y":6.78,"p":"Facebook"},{"x":15,"y":7.29,"p":"Facebook"},{"x":16.7,"y":6.63,"p":"TikTok"},{"x":20.1,"y":6.83,"p":"Instagram"},{"x":25.9,"y":7.11,"p":"YouTube Shorts"},{"x":24.8,"y":6.46,"p":"Instagram"},{"x":16.7,"y":6.44,"p":"Facebook"},{"x":20.2,"y":6.95,"p":"TikTok"},{"x":16.1,"y":7.34,"p":"Facebook"},{"x":15.8,"y":6.33,"p":"Facebook"},{"x":26,"y":7.25,"p":"Reddit"},{"x":27.9,"y":7.67,"p":"Instagram"},{"x":22.5,"y":7.15,"p":"Snapchat"},{"x":16.2,"y":6.86,"p":"Facebook"},{"x":40.5,"y":6.99,"p":"YouTube Shorts"},{"x":17.6,"y":6.92,"p":"YouTube Shorts"},{"x":32.3,"y":6.22,"p":"X (Twitter)"},{"x":20.6,"y":5.98,"p":"TikTok"},{"x":13.4,"y":7.7,"p":"Reddit"},{"x":21.9,"y":7.06,"p":"Instagram"},{"x":23.7,"y":6.81,"p":"Facebook"},{"x":23.4,"y":6.18,"p":"Facebook"},{"x":15.8,"y":6.96,"p":"Snapchat"},{"x":29.5,"y":6.61,"p":"Facebook"},{"x":17.3,"y":7.31,"p":"YouTube Shorts"},{"x":27.1,"y":6.55,"p":"Instagram"},{"x":22.2,"y":6.89,"p":"YouTube Shorts"},{"x":12.8,"y":8.05,"p":"X (Twitter)"},{"x":29.6,"y":6.47,"p":"YouTube Shorts"},{"x":10.9,"y":7.26,"p":"Facebook"},{"x":17.9,"y":7.46,"p":"Facebook"},{"x":16.8,"y":7.28,"p":"Reddit"},{"x":31.7,"y":6.48,"p":"YouTube Shorts"},{"x":25.8,"y":6.9,"p":"Instagram"},{"x":13.6,"y":6.3,"p":"Facebook"},{"x":21.8,"y":7.26,"p":"Facebook"},{"x":21.8,"y":7,"p":"TikTok"},{"x":26.3,"y":6.43,"p":"Facebook"},{"x":28.3,"y":7.46,"p":"Instagram"},{"x":20.6,"y":6.4,"p":"Reddit"},{"x":16.9,"y":7.23,"p":"Facebook"},{"x":20.9,"y":6.71,"p":"Instagram"},{"x":18.7,"y":6.66,"p":"Facebook"},{"x":20.8,"y":6.41,"p":"Facebook"},{"x":22.8,"y":7.08,"p":"X (Twitter)"},{"x":14.6,"y":6.38,"p":"Reddit"},{"x":17.5,"y":7.03,"p":"Facebook"},{"x":21.9,"y":7.79,"p":"YouTube Shorts"},{"x":14.7,"y":6.89,"p":"X (Twitter)"},{"x":15.6,"y":7.52,"p":"Facebook"},{"x":14,"y":7.34,"p":"Facebook"},{"x":24.4,"y":7.15,"p":"Facebook"},{"x":25.2,"y":6.42,"p":"Facebook"},{"x":16.8,"y":7.23,"p":"Instagram"},{"x":29.9,"y":6.89,"p":"Snapchat"},{"x":20.4,"y":7.54,"p":"Facebook"},{"x":18.8,"y":7.24,"p":"Facebook"},{"x":19.6,"y":6.99,"p":"YouTube Shorts"},{"x":21.4,"y":7.37,"p":"Facebook"},{"x":15.6,"y":7.22,"p":"Instagram"},{"x":10.1,"y":7.23,"p":"Facebook"},{"x":20,"y":6.59,"p":"Facebook"},{"x":14.6,"y":7.32,"p":"Facebook"}]},"trendline":{"slope":-0.0369,"intercept":7.6778,"r":-0.595,"r2":0.354,"x1":3.6,"y1":7.545,"x2":61.9,"y2":5.391,"n":3000}}},"weekday_vs_weekend":{"overall":{"Weekday":{"n":1500,"avg_screen_min":179.4,"avg_sessions":5.99,"avg_late_night_pct":30.8,"avg_sleep_hours":6.57,"avg_mood_score":4.73,"avg_anxiety_score":5.09},"Weekend":{"n":1500,"avg_screen_min":210,"avg_sessions":6.67,"avg_late_night_pct":30.5,"avg_sleep_hours":6.52,"avg_mood_score":4.57,"avg_anxiety_score":5.3}},"pct_change_weekend":{"screen_min":17.1,"sessions":11.4},"by_platform":[{"platform":"TikTok","label":"TikTok","color":"#f43f5e","weekday_screen_min":248.3,"weekend_screen_min":290.7,"weekday_sessions":7.82,"weekend_sessions":8.88},{"platform":"YouTube_Shorts","label":"YouTube Shorts","color":"#fb923c","weekday_screen_min":202,"weekend_screen_min":237.7,"weekday_sessions":6.91,"weekend_sessions":7.69},{"platform":"Instagram","label":"Instagram","color":"#d946ef","weekday_screen_min":196.8,"weekend_screen_min":230.9,"weekday_sessions":6.9,"weekend_sessions":7.66},{"platform":"Snapchat","label":"Snapchat","color":"#facc15","weekday_screen_min":178,"weekend_screen_min":210.5,"weekday_sessions":5.21,"weekend_sessions":5.6},{"platform":"X_Twitter","label":"X (Twitter)","color":"#38bdf8","weekday_screen_min":157.2,"weekend_screen_min":186.4,"weekday_sessions":4.93,"weekend_sessions":5.4},{"platform":"Reddit","label":"Reddit","color":"#2dd4bf","weekday_screen_min":149.7,"weekend_screen_min":169.9,"weekday_sessions":4.54,"weekend_sessions":5.19},{"platform":"Facebook","label":"Facebook","color":"#818cf8","weekday_screen_min":93.7,"weekend_screen_min":108.4,"weekday_sessions":3.73,"weekend_sessions":4.14}]},"at_risk_segments":{"formula_description":"Equal-weighted (25% each) min-max normalized composite across all 35 Platform × Age_Group segments: higher Doomscroll Sessions/Day + higher Late-Night Usage % + lower Mood After Use + shorter Sleep Hours (0–100 scale).","top_5":[{"rank":1,"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"13-17","n":146,"avg_sessions":9.66,"avg_screen_min":339.3,"avg_late_night_pct":41.6,"avg_sleep_hours":5.78,"avg_mood_score":3.71,"avg_anxiety_score":7.16,"composite_score":100,"components":{"sessions_norm":100,"late_night_norm":100,"low_mood_norm":100,"low_sleep_norm":100}},{"rank":2,"platform":"YouTube_Shorts","platform_label":"YouTube Shorts","platform_color":"#fb923c","age_group":"13-17","n":76,"avg_sessions":8.95,"avg_screen_min":302.2,"avg_late_night_pct":40.8,"avg_sleep_hours":5.98,"avg_mood_score":3.83,"avg_anxiety_score":6.79,"composite_score":90.9,"components":{"sessions_norm":88.6,"late_night_norm":96.7,"low_mood_norm":93.3,"low_sleep_norm":85.1}},{"rank":3,"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"13-17","n":106,"avg_sessions":8.58,"avg_screen_min":288.6,"avg_late_night_pct":41.5,"avg_sleep_hours":5.96,"avg_mood_score":3.99,"avg_anxiety_score":6.85,"composite_score":88.3,"components":{"sessions_norm":82.7,"late_night_norm":99.6,"low_mood_norm":84.4,"low_sleep_norm":86.6}},{"rank":4,"platform":"TikTok","platform_label":"TikTok","platform_color":"#f43f5e","age_group":"18-24","n":172,"avg_sessions":8.77,"avg_screen_min":310.2,"avg_late_night_pct":37.1,"avg_sleep_hours":6.14,"avg_mood_score":4.01,"avg_anxiety_score":6.41,"composite_score":80.9,"components":{"sessions_norm":85.7,"late_night_norm":81.3,"low_mood_norm":83.3,"low_sleep_norm":73.1}},{"rank":5,"platform":"Instagram","platform_label":"Instagram","platform_color":"#d946ef","age_group":"18-24","n":218,"avg_sessions":8.01,"avg_screen_min":261.5,"avg_late_night_pct":38.1,"avg_sleep_hours":6.22,"avg_mood_score":4.12,"avg_anxiety_score":6.08,"composite_score":75.8,"components":{"sessions_norm":73.6,"late_night_norm":85.4,"low_mood_norm":77.2,"low_sleep_norm":67.2}}],"lowest_risk":{"platform":"Facebook","platform_label":"Facebook","platform_color":"#818cf8","age_group":"50+","n":196,"avg_sessions":3.42,"avg_screen_min":66.4,"avg_late_night_pct":19,"avg_sleep_hours":7.12,"avg_mood_score":5.5,"avg_anxiety_score":3.72,"composite_score":1.6,"components":{"sessions_norm":0,"late_night_norm":5.8,"low_mood_norm":0.6,"low_sleep_norm":0}},"all_segments_count":35},"group_comparison":{"short_form_avg_sessions":7.62,"long_form_avg_sessions":4.23,"young_short_form_avg_sessions":8.59,"young_short_form_avg_mood":4,"young_short_form_avg_sleep":6.09,"older_long_form_avg_sessions":3.99,"older_long_form_avg_mood":5.27,"older_long_form_avg_sleep":6.96},"insights":[{"title":"Short-Form Video Leads Doomscrolling Frequency","tag":"Platform Pattern","metric":"8.35 vs 3.94 sessions/day","body":"In this synthetic survey dataset (3,000 responses from 1,500 respondents), TikTok averages 8.35 doomscroll sessions/day, followed by YouTube Shorts (7.30) and Instagram (7.28)—more than double Facebook (3.94) and well above Reddit (4.87)."},{"title":"Youngest Cohort Shows Highest Exposure & Lowest Sleep","tag":"Age Gradient","metric":"8.38 sessions • 6.00h sleep","body":"Respondents aged 13-17 record the highest doomscrolling frequency (8.38 sessions/day), highest late-night usage (39.6%), lowest mood score (4.03/10), and shortest sleep (6.00 hrs), compared with 50+ users (4.11 sessions/day, 20.3% late-night, 5.36/10 mood, 7.04 hrs sleep)."},{"title":"More Sessions Track Lower Mood & Higher Anxiety/FOMO","tag":"Well-Being Link","metric":"r = -0.68 (Mood) | r = +0.79 (Anxiety)","body":"Across all 3,000 synthetic responses, higher daily doomscroll sessions align negatively with Mood After Use (linear slope -0.26 per session, r = -0.68) and positively with Anxiety/FOMO (slope +0.45 per session, r = +0.79)."},{"title":"Late-Night Usage Compresses Sleep Duration","tag":"Sleep Impact","metric":"7.07h (<20%) → 5.78h (50%+)","body":"Mean sleep drops steadily as late-night usage rises—from 7.07 hrs when late-night usage is under 20% (n=399) down to 5.78 hrs at 50%+ late-night usage (n=37), with a full-dataset linear correlation of r = -0.59."},{"title":"Weekends Amplify Screen Time & Doomscroll Frequency","tag":"Temporal Shift","metric":"+17.1% screen time • +11.4% sessions","body":"Daily screen time rises from 179.4 min on Weekdays to 210.0 min on Weekends (+17.1%), while doomscroll sessions increase from 5.99 to 6.67 per day (+11.4%), accompanied by slightly lower weekend mood (4.57 vs 4.73)."},{"title":"Top At-Risk Segments Concentrate in Ages 13–24 on Short-Form Apps","tag":"Risk Concentration","metric":"#1 TikTok × 13-17 (100.0/100)","body":"All top 5 composite-risk segments occur among users aged 13–24 on TikTok, YouTube Shorts, and Instagram, led by TikTok × 13-17 (score 100.0/100: 9.66 sessions/day, 41.6% late-night, 3.71 mood, 5.78h sleep) vs Facebook × 50+ (1.6/100)."}]}</script>
+
+  <script>
+    let DATA = null;
+    let scatterChart = null;
+    let sleepLateChart = null;
+    let dayTypeChart = null;
+
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(7, 12, 24, 0.95)';
+    Chart.defaults.plugins.tooltip.borderColor = 'rgba(56, 189, 248, 0.35)';
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 10;
+
+    async function loadDashboardData() {
+      if (window.location.protocol !== 'file:') {
+        try {
+          const resp = await fetch('./dashboard_data.json', { cache: 'no-store' });
+          if (resp.ok) return await resp.json();
+        } catch (err) {
+          // Fall back seamlessly to inline JSON
+        }
+      }
+      const fallbackEl = document.getElementById('dashboard-data-fallback');
+      return JSON.parse(fallbackEl.textContent);
+    }
+
+    function animateCounter(el, target, decimals = 0, suffix = '') {
+      const duration = 700;
+      const start = performance.now();
+      function step(now) {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = target * eased;
+        el.textContent = (decimals === 0 ? Math.round(val).toLocaleString() : val.toFixed(decimals)) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function renderHeader(data) {
+      document.getElementById('dash-title').textContent = data.meta.title;
+      document.getElementById('meta-responses').innerHTML = `${data.meta.total_responses.toLocaleString()}<span>Responses</span>`;
+      document.getElementById('meta-respondents').innerHTML = `${data.meta.total_respondents.toLocaleString()}<span>Respondents</span>`;
+
+      const hypText = data.meta.hypothesis.replace(/^Hypothesis:\s*/i, '');
+      document.getElementById('dash-hypothesis').innerHTML = `<strong>Research Hypothesis:</strong> ${hypText}`;
+
+      const keyStrip = document.getElementById('platform-key-strip');
+      data.platform_ranking.forEach(p => {
+        const chip = document.createElement('span');
+        chip.className = 'platform-chip';
+        chip.innerHTML = `<span class="dot" style="background:${p.color}; box-shadow:0 0 8px ${p.color}88;"></span>${p.label}`;
+        keyStrip.appendChild(chip);
+      });
+    }
+
+    function renderKpis(data) {
+      const k = data.kpis;
+      const tiles = [
+        {
+          label: 'Total Respondents',
+          numeric: k.total_respondents,
+          decimals: 0,
+          sub: `${k.total_responses.toLocaleString()} paired Weekday & Weekend rows`
+        },
+        {
+          label: 'Overall Avg Doomscroll / Day',
+          numeric: k.overall_avg_sessions,
+          decimals: 2,
+          suffix: ' sessions',
+          sub: `Mean daily screen time: ${k.overall_avg_screen_min.toFixed(1)} min`
+        },
+        {
+          label: 'Highest-Doomscrolling Platform',
+          textValue: k.highest_platform.label,
+          accent: k.highest_platform.color,
+          sub: `${k.highest_platform.avg_sessions.toFixed(2)} sessions/day &bull; ${k.highest_platform.avg_screen_min.toFixed(1)} min/day`
+        },
+        {
+          label: 'Most Affected Age Group',
+          textValue: `Ages ${k.most_affected_age_group.age_group}`,
+          accent: k.most_affected_age_group.color,
+          sub: `${k.most_affected_age_group.avg_sessions.toFixed(2)} sessions/day &bull; ${k.most_affected_age_group.avg_sleep_hours.toFixed(2)}h sleep`
+        },
+        {
+          label: 'Overall Avg Mood Score',
+          numeric: k.overall_avg_mood,
+          decimals: 2,
+          suffix: ' / 10',
+          sub: `Mean Anxiety/FOMO: ${k.overall_avg_anxiety.toFixed(2)} / 10`
+        }
+      ];
+
+      const grid = document.getElementById('kpi-grid');
+      grid.innerHTML = '';
+      tiles.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'kpi-tile';
+        const valEl = document.createElement('div');
+        valEl.className = 'kpi-value';
+        if (t.accent) valEl.style.color = t.accent;
+        if (t.textValue) {
+          valEl.textContent = t.textValue;
+        } else {
+          valEl.textContent = '0';
+        }
+        div.innerHTML = `<div class="kpi-label">${t.label}</div>`;
+        div.appendChild(valEl);
+        const subEl = document.createElement('div');
+        subEl.className = 'kpi-sub';
+        subEl.innerHTML = t.sub;
+        div.appendChild(subEl);
+        grid.appendChild(div);
+
+        if (typeof t.numeric === 'number') {
+          animateCounter(valEl, t.numeric, t.decimals, t.suffix || '');
+        }
+      });
+    }
+
+    // Green -> Amber -> Red gradient helper (0 = low/green, 1 = high/red)
+    function severityColor(t, alpha = 1) {
+      const green = [16, 185, 129];
+      const amber = [234, 179, 8];
+      const red = [244, 63, 94];
+      let rgb;
+      if (t <= 0.5) {
+        const u = t / 0.5;
+        rgb = [
+          Math.round(green[0] + (amber[0] - green[0]) * u),
+          Math.round(green[1] + (amber[1] - green[1]) * u),
+          Math.round(green[2] + (amber[2] - green[2]) * u)
+        ];
+      } else {
+        const u = (t - 0.5) / 0.5;
+        rgb = [
+          Math.round(amber[0] + (red[0] - amber[0]) * u),
+          Math.round(amber[1] + (red[1] - amber[1]) * u),
+          Math.round(amber[2] + (red[2] - amber[2]) * u)
+        ];
+      }
+      return alpha === 1 ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+    }
+
+    function renderPlatformRanking(data) {
+      const items = data.platform_ranking;
+      const maxS = items[0].avg_sessions;
+      const minS = items[items.length - 1].avg_sessions;
+
+      const barColors = items.map(p => {
+        const t = (p.avg_sessions - minS) / (maxS - minS);
+        return severityColor(t, 0.86);
+      });
+
+      const accentDotsPlugin = {
+        id: 'platformAccentDots',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea } = chart;
+          const meta = chart.getDatasetMeta(0);
+          ctx.save();
+          meta.data.forEach((bar, i) => {
+            const p = items[i];
+            ctx.beginPath();
+            ctx.arc(chartArea.left + 12, bar.y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#070c18';
+            ctx.stroke();
+
+            ctx.font = "700 12px 'Inter', sans-serif";
+            ctx.fillStyle = '#f1f5f9';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(p.avg_sessions.toFixed(2), bar.x + 8, bar.y);
+          });
+          ctx.restore();
+        }
+      };
+
+      new Chart(document.getElementById('chart-platform-ranking'), {
+        type: 'bar',
+        data: {
+          labels: items.map(p => p.label),
+          datasets: [{
+            label: 'Avg Doomscroll Sessions / Day',
+            data: items.map(p => p.avg_sessions),
+            backgroundColor: barColors,
+            borderColor: items.map(p => p.color),
+            borderWidth: 1.5,
+            borderRadius: 8,
+            barPercentage: 0.68
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 44 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const p = items[ctx.dataIndex];
+                  return [
+                    ` Avg Sessions/Day: ${p.avg_sessions.toFixed(2)}`,
+                    ` Avg Screen Time: ${p.avg_screen_min.toFixed(1)} min/day`,
+                    ` Avg Mood: ${p.avg_mood_score.toFixed(2)} | Sleep: ${p.avg_sleep_hours.toFixed(2)}h`,
+                    ` Responses: n=${p.n}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              suggestedMax: 9.5,
+              grid: { color: 'rgba(148,163,184,0.1)' },
+              title: { display: true, text: 'Avg Doomscroll Sessions / Day', color: '#94a3b8' }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#f1f5f9', font: { weight: '600', size: 12.5 } }
+            }
+          }
+        },
+        plugins: [accentDotsPlugin]
+      });
+    }
+
+    function renderHeatmap(data) {
+      const hm = data.heatmap;
+      const minV = hm.min_sessions;
+      const maxV = hm.max_sessions;
+      document.getElementById('hm-min-label').textContent = minV.toFixed(2);
+      document.getElementById('hm-max-label').textContent = maxV.toFixed(2);
+
+      const container = document.getElementById('heatmap-container');
+      const table = document.createElement('table');
+      table.className = 'heatmap-table';
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      const corner = document.createElement('th');
+      corner.className = 'row-hdr';
+      corner.textContent = 'Platform \\ Age';
+      headRow.appendChild(corner);
+
+      hm.cols.forEach(age => {
+        const th = document.createElement('th');
+        th.textContent = age;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      const tooltip = document.getElementById('hm-tooltip');
+
+      hm.matrix.forEach(row => {
+        const tr = document.createElement('tr');
+        const rowHdr = document.createElement('th');
+        rowHdr.className = 'row-hdr';
+        rowHdr.innerHTML = `<span class="hm-platform-label"><span class="dot" style="background:${row.color}; box-shadow:0 0 8px ${row.color}88;"></span>${row.label}</span>`;
+        tr.appendChild(rowHdr);
+
+        row.cells.forEach(cell => {
+          const td = document.createElement('td');
+          const t = (cell.avg_sessions - minV) / (maxV - minV);
+          const bg = severityColor(t, 0.28 + t * 0.42);
+          const isPeak = cell.avg_sessions === maxV;
+          td.className = 'hm-cell' + (isPeak ? ' peak-cell' : '');
+          td.style.background = bg;
+          td.style.color = '#f8fafc';
+          td.innerHTML = `<span class="hm-val">${cell.avg_sessions.toFixed(2)}</span><span class="hm-n">n=${cell.n}</span>`;
+
+          td.addEventListener('mouseenter', () => {
+            tooltip.innerHTML = `
+              <div class="hm-tooltip-title">${cell.platform_label} &times; Ages ${cell.age_group}</div>
+              <div class="hm-tooltip-row"><span>Avg Doomscroll/Day:</span><strong>${cell.avg_sessions.toFixed(2)}</strong></div>
+              <div class="hm-tooltip-row"><span>Daily Screen Time:</span><strong>${cell.avg_screen_min.toFixed(1)} min</strong></div>
+              <div class="hm-tooltip-row"><span>Late-Night Usage:</span><strong>${cell.avg_late_night_pct.toFixed(1)}%</strong></div>
+              <div class="hm-tooltip-row"><span>Mood After Use:</span><strong>${cell.avg_mood_score.toFixed(2)} / 10</strong></div>
+              <div class="hm-tooltip-row"><span>Anxiety / FOMO:</span><strong>${cell.avg_anxiety_score.toFixed(2)} / 10</strong></div>
+              <div class="hm-tooltip-row"><span>Sleep Hours:</span><strong>${cell.avg_sleep_hours.toFixed(2)} hrs</strong></div>
+              <div class="hm-tooltip-row"><span>Responses:</span><strong>${cell.n}</strong></div>
+            `;
+            tooltip.style.display = 'block';
+          });
+          td.addEventListener('mousemove', (e) => {
+            const x = Math.min(window.innerWidth - 220, e.clientX + 14);
+            const y = Math.min(window.innerHeight - 190, e.clientY + 14);
+            tooltip.style.left = x + 'px';
+            tooltip.style.top = y + 'px';
+          });
+          td.addEventListener('mouseleave', () => {
+            tooltip.style.display = 'none';
+          });
+
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      container.innerHTML = '';
+      container.appendChild(table);
+    }
+
+    function switchScatter(mode) {
+      document.querySelectorAll('[data-scatter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.scatter === mode);
+      });
+
+      const isMood = mode === 'mood';
+      const src = isMood ? DATA.scatter.mood_vs_sessions : DATA.scatter.anxiety_vs_sessions;
+      const yLabel = isMood ? 'Mood After Use Score (1–10)' : 'Anxiety / FOMO Score (1–10)';
+      const tl = src.trendline;
+      const sign = tl.slope >= 0 ? '+' : '';
+      const rSign = tl.r >= 0 ? '+' : '';
+      document.getElementById('scatter-trend-badge').textContent =
+        `OLS Trend (n=${tl.n.toLocaleString()}): slope ${sign}${tl.slope.toFixed(2)}/sess | r = ${rSign}${tl.r.toFixed(2)} | R² = ${tl.r2.toFixed(2)}`;
+
+      const datasets = DATA.meta.age_groups_order.map(age => ({
+        label: `Age ${age}`,
+        data: src.points_by_age_group[age],
+        backgroundColor: DATA.meta.age_group_colors[age] + '99',
+        borderColor: DATA.meta.age_group_colors[age],
+        borderWidth: 1,
+        pointRadius: 3.3,
+        pointHoverRadius: 5.5
+      }));
+
+      datasets.push({
+        label: 'Linear Trendline (all 3,000)',
+        type: 'line',
+        data: [{ x: tl.x1, y: tl.y1 }, { x: tl.x2, y: tl.y2 }],
+        borderColor: '#f8fafc',
+        borderWidth: 2.5,
+        borderDash: [7, 5],
+        pointRadius: 0,
+        fill: false,
+        tension: 0
+      });
+
+      if (scatterChart) scatterChart.destroy();
+      scatterChart = new Chart(document.getElementById('chart-mood-anxiety'), {
+        type: 'scatter',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, usePointStyle: true, pointStyle: 'circle', padding: 14, color: '#cbd5e1' }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.dataset.type === 'line') return ` Trendline: ${ctx.parsed.y.toFixed(2)} at ${ctx.parsed.x.toFixed(1)} sessions`;
+                  const pt = ctx.raw;
+                  return ` ${ctx.dataset.label} (${pt.p}): ${pt.x.toFixed(2)} sess, ${pt.y.toFixed(2)} score`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Doomscroll Sessions / Day', color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            },
+            y: {
+              title: { display: true, text: yLabel, color: '#94a3b8' },
+              min: 1,
+              max: 10,
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLateNightChart(data) {
+      const ln = data.late_night_by_platform_age;
+      const datasets = ln.age_groups.map(ag => ({
+        label: `Age ${ag.age_group}`,
+        data: ln.values_by_age[ag.age_group],
+        backgroundColor: ag.color + 'cc',
+        borderColor: ag.color,
+        borderWidth: 1,
+        borderRadius: 5
+      }));
+
+      const platformTickDots = {
+        id: 'lateNightPlatformDots',
+        afterDraw(chart) {
+          const { ctx, scales } = chart;
+          const xAxis = scales.x;
+          ctx.save();
+          ln.platforms.forEach((p, idx) => {
+            const xPos = xAxis.getPixelForTick(idx);
+            ctx.beginPath();
+            ctx.arc(xPos, xAxis.bottom - 3, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+      };
+
+      new Chart(document.getElementById('chart-late-night'), {
+        type: 'bar',
+        data: {
+          labels: ln.platforms.map(p => p.label),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { bottom: 6 } },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 11, padding: 14, color: '#cbd5e1' }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}% late-night usage`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#e2e8f0', font: { weight: '600', size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 50,
+              grid: { color: 'rgba(148,163,184,0.1)' },
+              title: { display: true, text: 'Late-Night Usage (%)', color: '#94a3b8' }
+            }
+          }
+        },
+        plugins: [platformTickDots]
+      });
+    }
+
+    function renderSleepAgeChart(data) {
+      const ages = data.sleep_impact.by_age_group;
+      const refLinePlugin = {
+        id: 'sleep7hRef',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          const y7 = scales.y.getPixelForValue(7.0);
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.moveTo(chartArea.left, y7);
+          ctx.lineTo(chartArea.right, y7);
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = "600 11px 'Inter', sans-serif";
+          ctx.textAlign = 'right';
+          ctx.fillText('7.0h threshold', chartArea.right - 4, y7 - 6);
+          ctx.restore();
+        }
+      };
+
+      new Chart(document.getElementById('chart-sleep-age'), {
+        type: 'bar',
+        data: {
+          labels: ages.map(a => `Age ${a.age_group}`),
+          datasets: [{
+            label: 'Mean Sleep Hours',
+            data: ages.map(a => a.avg_sleep_hours),
+            backgroundColor: ages.map(a => a.color + 'cc'),
+            borderColor: ages.map(a => a.color),
+            borderWidth: 1.5,
+            borderRadius: 8,
+            barPercentage: 0.56
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const a = ages[ctx.dataIndex];
+                  return [` Mean Sleep: ${a.avg_sleep_hours.toFixed(2)} hrs`, ` Late-Night Usage: ${a.avg_late_night_pct.toFixed(1)}% (n=${a.n})`];
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#f1f5f9', font: { weight: '600' } } },
+            y: {
+              min: 5.0,
+              max: 7.6,
+              grid: { color: 'rgba(148,163,184,0.1)' },
+              title: { display: true, text: 'Mean Sleep (Hours)', color: '#94a3b8' }
+            }
+          }
+        },
+        plugins: [refLinePlugin]
+      });
+    }
+
+    function switchSleepView(mode) {
+      document.querySelectorAll('[data-sleepview]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.sleepview === mode);
+      });
+      if (sleepLateChart) sleepLateChart.destroy();
+
+      if (mode === 'scatter') {
+        const sc = DATA.sleep_impact.late_night_scatter;
+        const tl = sc.trendline;
+        const datasets = DATA.meta.age_groups_order.map(age => ({
+          label: `Age ${age}`,
+          data: sc.points_by_age_group[age],
+          backgroundColor: DATA.meta.age_group_colors[age] + '99',
+          borderColor: DATA.meta.age_group_colors[age],
+          borderWidth: 1,
+          pointRadius: 3,
+          pointHoverRadius: 5
+        }));
+        datasets.push({
+          label: `Trend (r = ${tl.r.toFixed(2)})`,
+          type: 'line',
+          data: [{ x: tl.x1, y: tl.y1 }, { x: tl.x2, y: tl.y2 }],
+          borderColor: '#f8fafc',
+          borderWidth: 2.2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          fill: false
+        });
+
+        sleepLateChart = new Chart(document.getElementById('chart-sleep-late'), {
+          type: 'scatter',
+          data: { datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { boxWidth: 9, usePointStyle: true, pointStyle: 'circle', padding: 10, font: { size: 11 }, color: '#cbd5e1' }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    if (ctx.dataset.type === 'line') return ` Linear fit (n=3,000): r = ${tl.r.toFixed(2)}`;
+                    return ` ${ctx.dataset.label} (${ctx.raw.p}): ${ctx.raw.x.toFixed(1)}% late-night, ${ctx.raw.y.toFixed(2)}h sleep`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: 'Late-Night Usage (%)', color: '#94a3b8' },
+                grid: { color: 'rgba(148,163,184,0.1)' }
+              },
+              y: {
+                min: 4.5,
+                max: 8.8,
+                title: { display: true, text: 'Sleep Hours', color: '#94a3b8' },
+                grid: { color: 'rgba(148,163,184,0.1)' }
+              }
+            }
+          }
+        });
+      } else {
+        const bins = DATA.sleep_impact.late_night_bins;
+        sleepLateChart = new Chart(document.getElementById('chart-sleep-late'), {
+          type: 'bar',
+          data: {
+            labels: bins.map(b => `${b.bin} (n=${b.n})`),
+            datasets: [{
+              label: 'Mean Sleep Hours',
+              data: bins.map(b => b.avg_sleep_hours),
+              backgroundColor: bins.map((_, i) => severityColor(i / (bins.length - 1), 0.85)),
+              borderRadius: 8,
+              barPercentage: 0.58
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const b = bins[ctx.dataIndex];
+                    return [` Mean Sleep: ${b.avg_sleep_hours.toFixed(2)} hrs`, ` Avg Mood: ${b.avg_mood_score.toFixed(2)} / 10`, ` Responses: n=${b.n}`];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#f1f5f9', font: { size: 11, weight: '600' } } },
+              y: {
+                min: 5.0,
+                max: 7.5,
+                grid: { color: 'rgba(148,163,184,0.1)' },
+                title: { display: true, text: 'Mean Sleep Hours', color: '#94a3b8' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function switchDayView(mode) {
+      document.querySelectorAll('[data-dayview]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dayview === mode);
+      });
+      if (dayTypeChart) dayTypeChart.destroy();
+
+      const wd = DATA.weekday_vs_weekend.overall.Weekday;
+      const we = DATA.weekday_vs_weekend.overall.Weekend;
+      const pct = DATA.weekday_vs_weekend.pct_change_weekend;
+      document.getElementById('daytype-delta-badge').textContent =
+        `Weekend Shift: +${pct.screen_min.toFixed(1)}% Screen Time | +${pct.sessions.toFixed(1)}% Doomscroll Sessions`;
+
+      if (mode === 'overall') {
+        dayTypeChart = new Chart(document.getElementById('chart-daytype'), {
+          type: 'bar',
+          data: {
+            labels: ['Weekday (n=1,500)', 'Weekend (n=1,500)'],
+            datasets: [
+              {
+                label: 'Daily Screen Time (min)',
+                data: [wd.avg_screen_min, we.avg_screen_min],
+                backgroundColor: 'rgba(56, 189, 248, 0.82)',
+                borderColor: '#38bdf8',
+                borderWidth: 1.5,
+                borderRadius: 8,
+                yAxisID: 'yScreen',
+                barPercentage: 0.45
+              },
+              {
+                label: 'Doomscroll Sessions / Day',
+                data: [wd.avg_sessions, we.avg_sessions],
+                backgroundColor: 'rgba(244, 63, 94, 0.82)',
+                borderColor: '#f43f5e',
+                borderWidth: 1.5,
+                borderRadius: 8,
+                yAxisID: 'ySessions',
+                barPercentage: 0.45
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, padding: 16, color: '#cbd5e1' } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#f1f5f9', font: { weight: '700', size: 13 } } },
+              yScreen: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                suggestedMax: 240,
+                grid: { color: 'rgba(148,163,184,0.1)' },
+                title: { display: true, text: 'Daily Screen Time (min)', color: '#38bdf8' },
+                ticks: { color: '#38bdf8' }
+              },
+              ySessions: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                suggestedMax: 8,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: 'Doomscroll Sessions / Day', color: '#f43f5e' },
+                ticks: { color: '#f43f5e' }
+              }
+            }
+          }
+        });
+      } else {
+        const bp = DATA.weekday_vs_weekend.by_platform;
+        dayTypeChart = new Chart(document.getElementById('chart-daytype'), {
+          type: 'bar',
+          data: {
+            labels: bp.map(x => x.label),
+            datasets: [
+              {
+                label: 'Weekday Screen Time (min)',
+                data: bp.map(x => x.weekday_screen_min),
+                backgroundColor: 'rgba(56, 189, 248, 0.45)',
+                borderColor: '#38bdf8',
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: 'yScreen'
+              },
+              {
+                label: 'Weekend Screen Time (min)',
+                data: bp.map(x => x.weekend_screen_min),
+                backgroundColor: 'rgba(56, 189, 248, 0.9)',
+                borderColor: '#38bdf8',
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: 'yScreen'
+              },
+              {
+                label: 'Weekday Sessions/Day',
+                data: bp.map(x => x.weekday_sessions),
+                backgroundColor: 'rgba(244, 63, 94, 0.45)',
+                borderColor: '#f43f5e',
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: 'ySessions'
+              },
+              {
+                label: 'Weekend Sessions/Day',
+                data: bp.map(x => x.weekend_sessions),
+                backgroundColor: 'rgba(244, 63, 94, 0.9)',
+                borderColor: '#f43f5e',
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: 'ySessions'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 11, padding: 12, color: '#cbd5e1' } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#f1f5f9', font: { weight: '600' } } },
+              yScreen: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                grid: { color: 'rgba(148,163,184,0.1)' },
+                title: { display: true, text: 'Daily Screen Time (min)', color: '#38bdf8' },
+                ticks: { color: '#38bdf8' }
+              },
+              ySessions: {
+                type: 'linear',
+                position: 'right',
+                beginAtZero: true,
+                suggestedMax: 10,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: 'Doomscroll Sessions / Day', color: '#f43f5e' },
+                ticks: { color: '#f43f5e' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderAtRiskTable(data) {
+      const tbody = document.getElementById('at-risk-tbody');
+      tbody.innerHTML = '';
+      data.at_risk_segments.top_5.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="rank-badge ${s.rank === 1 ? 'rank-1' : ''}">#${s.rank}</span></td>
+          <td><span class="platform-pill"><span class="dot" style="background:${s.platform_color}; box-shadow:0 0 8px ${s.platform_color}88;"></span>${s.platform_label}</span></td>
+          <td><span class="age-tag">${s.age_group}</span></td>
+          <td>${s.n}</td>
+          <td><strong>${s.avg_sessions.toFixed(2)}</strong></td>
+          <td>${s.avg_late_night_pct.toFixed(1)}%</td>
+          <td>${s.avg_mood_score.toFixed(2)} / 10</td>
+          <td>${s.avg_sleep_hours.toFixed(2)} hrs</td>
+          <td>
+            <div class="score-bar-wrap">
+              <div class="score-track"><div class="score-fill" style="width:${s.composite_score}%;"></div></div>
+              <strong>${s.composite_score.toFixed(1)}</strong>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('risk-formula-note').innerHTML =
+        `<strong>Composite Formula:</strong> ${data.at_risk_segments.formula_description} (Lowest risk segment for comparison: <strong>${data.at_risk_segments.lowest_risk.platform_label} &times; ${data.at_risk_segments.lowest_risk.age_group}</strong> at <strong>${data.at_risk_segments.lowest_risk.composite_score.toFixed(1)} / 100</strong>.)`;
+    }
+
+    function renderInsights(data) {
+      const grid = document.getElementById('insights-grid');
+      grid.innerHTML = '';
+      data.insights.forEach(ins => {
+        const card = document.createElement('div');
+        card.className = 'insight-item';
+        card.innerHTML = `
+          <div class="insight-top">
+            <span class="insight-tag">${ins.tag}</span>
+            <span class="insight-metric">${ins.metric}</span>
+          </div>
+          <div class="insight-title">${ins.title}</div>
+          <div class="insight-body">${ins.body}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    (async function init() {
+      DATA = await loadDashboardData();
+      renderHeader(DATA);
+      renderKpis(DATA);
+      renderPlatformRanking(DATA);
+      renderHeatmap(DATA);
+      switchScatter('mood');
+      renderLateNightChart(DATA);
+      renderSleepAgeChart(DATA);
+      switchSleepView('scatter');
+      switchDayView('overall');
+      renderAtRiskTable(DATA);
+      renderInsights(DATA);
+    })();
+  </script>
+</body>
+</html>
